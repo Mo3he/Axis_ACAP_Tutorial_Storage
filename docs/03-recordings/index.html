@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" style="--hue:290">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find and export recordings | Storage</title>
+  <meta name="description" content="Ask the camera for its own recordings with VAPIX from inside your app, and save the end of the newest one as a video clip.">
+  <link rel="canonical" href="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/03-recordings/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/03-recordings/">
+  <meta property="og:title" content="Find and export recordings | Storage">
+  <meta property="og:description" content="Ask the camera for its own recordings with VAPIX from inside your app, and save the end of the newest one as a video clip.">
+  <meta property="og:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/03-recordings/images/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/03-recordings/images/og-image.jpg">
+  <link rel="stylesheet" href="../assets/base.css?v=5c3c55c884">
+  <link rel="stylesheet" href="../assets/tutorial.css?v=9826775b06">
+</head>
+<body>
+  <div class="top"><div class="wrap">
+  <nav>
+    <a class="crumb" href="../">&larr; Storage</a>
+    <div class="links">
+      <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/" class="opt">All tutorials</a>
+      <a href="/about/" class="opt">About &amp; contact</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <header class="lesson-hero">
+    <div class="kicker"><span class="k">Storage &middot; Lesson 3</span></div>
+    <h1>Find and export recordings</h1>
+    <p>Ask the camera for its own recordings with VAPIX from inside your app, and save the end of the newest one as a video clip.</p>
+    <div class="facts"><span>&#9201; 1 to 2 hours</span><span>Needs: Lesson 1, at least one recording on the disk</span><a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/tree/main/lessons/03-recordings" target="_blank" rel="noopener">Code on GitHub</a></div>
+  </header>
+  </div></div>
+  <main class="wrap lesson">
+    <aside class="lesson-nav" aria-label="Lessons">
+      <a class="track-home" href=".././">Storage</a>
+      <ol><li><a href="../01-write-files/"><span class="num">1</span>Write files to the SD card or network share</a></li><li><a href="../02-keep-tidy/"><span class="num">2</span>Keep the disk tidy</a></li><li class="current"><a href="../03-recordings/" aria-current="page"><span class="num">3</span>Find and export recordings</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#is-there-a-recording">Is there a recording?</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#watch-the-clip">Watch the clip</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#axiss-examples">Axis&#39;s examples</a></li><li><a href="#next">Next</a></li></ol></li></ol>
+    </aside>
+    <article class="prose">
+<h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
+<ul>
+<li>How to list the camera&#39;s <strong>recordings</strong> with VAPIX, from inside the app</li>
+<li>How to read an <strong>XML</strong> answer with GLib</li>
+<li>How to <strong>export</strong> a part of a recording as one video file</li>
+<li>How to run something slow in a <strong>thread</strong>, and stop it in time</li>
+</ul>
+<h2 id="the-idea"><a class="anchor" href="#the-idea" aria-hidden="true">#</a>The idea</h2>
+<p>The camera can record to the same disk your app writes to: all the time, or when a rule says so. An app can use those recordings, for example to save the ten seconds before a door opened.</p>
+<p>Recordings belong to the camera. They are in its own folders, in many small pieces, and an app has no business there. So the app asks for them with <strong>VAPIX</strong>, the camera&#39;s HTTP API:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>record/list.cgi                     which recordings are there?
+record/export/properties.cgi        can I have this part of that one?
+record/export/exportrecording.cgi   give it to me as one file</code></pre></div>
+<p>An app can&#39;t use your login for this. The camera makes it a <strong>service account</strong> of its own, which works only on <code>127.0.0.12</code>, an address that only apps on the camera can reach. <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_IO/02-drive-output/">IO lesson 2</a> explains that part in detail; the code here is the same.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Disk</code></td>
+<td><code>SD_DISK</code></td>
+<td>The disk with the recordings, and for the clip. Read when the app starts.</td>
+</tr>
+<tr>
+<td><code>CheckEverySeconds</code></td>
+<td><code>60</code></td>
+<td>How often to look at the list</td>
+</tr>
+<tr>
+<td><code>Export</code></td>
+<td><code>no</code></td>
+<td>Changing it to <code>yes</code> exports the end of the newest finished recording</td>
+</tr>
+<tr>
+<td><code>ClipSeconds</code></td>
+<td><code>10</code></td>
+<td>How much of it</td>
+</tr>
+<tr>
+<td><code>KeepFiles</code></td>
+<td><code>yes</code></td>
+<td><code>no</code> deletes <code>clip.mkv</code> when the app stops</td>
+</tr>
+</tbody></table>
+<figure class="diagram"><svg class="diagram-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Your app, sto_recordings. 1: it gets its own VAPIX service account from the camera over D-Bus. 2: it asks record/list.cgi on 127.0.0.12 for the newest recordings. 3: it asks exportrecording.cgi for the end of the newest finished one; the camera reads the recording from the SD card. 4: the app writes the video it gets to clip.mkv in its own folder on the SD card.">
+  
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-page" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-api" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="frame" x="10" y="12" width="860" height="346" rx="18"/>
+  <text class="k" x="32" y="40">AXIS DEVICE</text>
+  <rect class="box" x="30" y="60" width="170" height="280" rx="12"/>
+  <text class="t" x="115" y="195.5" text-anchor="middle">Your app</text>
+  <text class="s c" x="115" y="214.5" text-anchor="middle">sto_recordings</text>
+  <rect class="box" x="400" y="55" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="87.5" text-anchor="middle">Service account</text>
+  <rect class="box" x="400" y="130" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="153" text-anchor="middle">List</text>
+  <text class="s c" x="495" y="172" text-anchor="middle">record/list.cgi</text>
+  <rect class="box" x="400" y="205" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="228" text-anchor="middle">Export</text>
+  <text class="s c" x="495" y="247" text-anchor="middle">exportrecording.cgi</text>
+  <rect class="box" x="690" y="55" width="160" height="285" rx="12"/>
+  <text class="t" x="770" y="155" text-anchor="middle">SD card</text>
+  <text class="s" x="770" y="174" text-anchor="middle">the camera's</text>
+  <text class="s" x="770" y="193" text-anchor="middle">recordings</text>
+  <text class="s" x="770" y="212" text-anchor="middle"></text>
+  <text class="s" x="770" y="231" text-anchor="middle">your folder:</text>
+  <text class="s c" x="770" y="250" text-anchor="middle">clip.mkv</text>
+  <path class="route-api" d="M200 87 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="77" text-anchor="middle">1. D-Bus: get it</text>
+  <path class="route-api" d="M200 160 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="150" text-anchor="middle">2. the newest?</text>
+  <path class="route-api" d="M200 235 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="225" text-anchor="middle">3. this part, please</text>
+  <path class="route-api" d="M590 160 H688" marker-end="url(#m2)"/>
+  <text class="s api-text" x="639" y="150" text-anchor="middle">reads</text>
+  <path class="route-api" d="M590 235 H688" marker-end="url(#m2)"/>
+  <text class="s api-text" x="639" y="225" text-anchor="middle">reads</text>
+  <path class="route-page" d="M200 310 H688" marker-end="url(#m1)"/>
+  <text class="s page-text" x="444" y="300" text-anchor="middle">4. write the video to clip.mkv</text>
+</svg>
+</figure>
+<div class="callout warning"><strong>Warning</strong><p>Recordings can show people. Follow the rules for recorded video that apply where you are, and delete the clip when you are done.</p>
+</div>
+<h2 id="is-there-a-recording"><a class="anchor" href="#is-there-a-recording" aria-hidden="true">#</a>Is there a recording?</h2>
+<p>This asks for the newest one, with the same request the app makes:</p>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
+  &quot;http://$CAM/axis-cgi/record/list.cgi?recordingid=all&amp;sortorder=descending&amp;maxnumberofresults=1&quot;</code></pre></div>
+<p>If the answer has no <code>&lt;recording&nbsp;...&gt;</code>, record something first: start a recording to the disk from the device&#39;s web page, and stop it after half a minute.</p>
+<h2 id="build-install-and-run"><a class="anchor" href="#build-install-and-run" aria-hidden="true">#</a>Build, install and run</h2>
+<p>If you opened a new terminal, load <code>camera.env</code> first. Then go to this lesson&#39;s folder, and build, install and start the app:</p>
+<div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_Storage/lessons/03-recordings
+./build.sh
+cam.sh install build/Storage_3_Recordings_1_0_0_aarch64.eap
+cam.sh start sto_recordings
+cam.sh logs sto_recordings</code></pre></div>
+</div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_Storage/lessons/03-recordings
+./build.sh
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/Storage_3_Recordings_1_0_0_aarch64.eap \
+  &quot;http://$CAM/axis-cgi/applications/upload.cgi&quot;
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
+  &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=sto_recordings&quot;
+curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
+  &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_recordings</code></pre></div>
+</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+<p>The app logs this:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_LIST@</code></pre></div>
+<p>The first word after <code>Newest&nbsp;recording</code> is its <strong>ID</strong>. It looks different on other AXIS OS versions, so an app should never take it apart. Then come the type of recording, when it started and stopped, in UTC, and <code>completed</code>: it&#39;s finished. A recording that still runs ends in <code>now&nbsp;(recording)</code>.</p>
+<p>Now ask for a clip:</p>
+<div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_recordings Export yes</code></pre></div>
+</div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
+  --data-urlencode root.sto_recordings.Export=yes</code></pre></div>
+</div></div><div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_EXPORT@</code></pre></div>
+<p>@TXT_EXPORT@</p>
+<p>Set <code>Export</code> to <code>no</code> and to <code>yes</code> again for the next clip. It replaces the last one.</p>
+<h2 id="watch-the-clip"><a class="anchor" href="#watch-the-clip" aria-hidden="true">#</a>Watch the clip</h2>
+<p>The clip is on the camera&#39;s disk. To see the same video on your computer, make the same export yourself, with the values from the log line <code>Exporting</code>:</p>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get -o clip.mkv \
+  &quot;http://$CAM/axis-cgi/record/export/exportrecording.cgi&quot; \
+  --data-urlencode schemaversion=1 --data-urlencode exportformat=matroska \
+  --data-urlencode diskid=SD_DISK --data-urlencode &#39;recordingid=&lt;ID&gt;&#39; \
+  --data-urlencode &#39;starttime=&lt;from&gt;&#39; --data-urlencode &#39;stoptime=&lt;to&gt;&#39;</code></pre></div>
+<p><strong>Matroska</strong>, <code>.mkv</code>, is a container for video and sound. <a href="https://www.videolan.org/vlc/" target="_blank" rel="noopener">VLC</a> plays it.</p>
+<h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
+<p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/03-recordings/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. The disk part is the same as in lesson 1, and the service account is the same as in IO lesson 2. Four parts are new.</p>
+<h3 id="1-ask-for-the-list"><a class="anchor" href="#1-ask-for-the-list" aria-hidden="true">#</a>1. Ask for the list</h3>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>g_autofree gchar* url = g_strdup_printf(
+    RECORD_API &quot;list.cgi?recordingid=all&amp;diskid=%s&amp;sortorder=descending&amp;maxnumberofresults=%d&quot;,
+    disk, max);</code></pre></div>
+<p>A disk can hold thousands of recordings. <code>sortorder=descending</code> puts the newest first, and <code>maxnumberofresults</code> makes sure that we only get what we need.</p>
+<p><code>disk</code> has been through <code>g_uri_escape_string()</code>. A URL gives characters such as <code>&amp;</code> and <code>:</code> a meaning of their own, so each value that goes into one must be <strong>escaped</strong> first. Recording IDs need it too: on some versions of AXIS OS they have a <code>:</code> in them.</p>
+<h3 id="2-read-the-xml"><a class="anchor" href="#2-read-the-xml" aria-hidden="true">#</a>2. Read the XML</h3>
+<p>The answer is XML, with everything we need in attributes:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>&lt;recording diskid=&quot;...&quot; recordingid=&quot;...&quot; starttime=&quot;...&quot; stoptime=&quot;...&quot; ...&gt;</code></pre></div>
+<p>GLib has a small XML reader, <code>GMarkup</code>. It goes through the text once, and calls our function at the start of each element:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>GMarkupParser parser = {.start_element = on_element};</code></pre></div>
+<p><code>on_element()</code> puts the attributes of every <code>&lt;recording&gt;</code> in a <code>GHashTable</code>, a table from name to value. After that, <code>attribute(recording, &quot;starttime&quot;)</code> is all it takes. GMarkup reads simple XML only, not everything XML can do, but this is simple.</p>
+<h3 id="3-export-in-a-thread"><a class="anchor" href="#3-export-in-a-thread" aria-hidden="true">#</a>3. Export in a thread</h3>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>app-&gt;exporter = g_thread_new(&quot;export&quot;, export_thread, export);</code></pre></div>
+<p>A clip can take a while, and the main loop must stay free: that&#39;s where the news comes in that the disk is exiting. So the export runs in a <strong>thread</strong>, next to the main loop. Two rules keep that safe:</p>
+<ul>
+<li>The thread gets its own copy of everything it needs, in <code>Export</code>. It doesn&#39;t read the app&#39;s settings or paths while the main loop may be changing them.</li>
+<li>The one thing they share is <code>cancel</code>, a number that both only touch with <code>g_atomic_int_get()</code> and <code>g_atomic_int_set()</code>, which are made for this.</li>
+</ul>
+<p><code>release_disk()</code> starts with <code>stop_export()</code>: it sets <code>cancel</code>, and waits for the thread with <code>g_thread_join()</code>. libcurl calls <code>on_video()</code> for each piece of video, and that returns <code>0</code> when <code>cancel</code> is set, which makes libcurl stop. So the file is closed before the disk goes away.</p>
+<h3 id="4-a-file-that-is-always-complete"><a class="anchor" href="#4-a-file-that-is-always-complete" aria-hidden="true">#</a>4. A file that is always complete</h3>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>g_autofree gchar* part = g_strconcat(export-&gt;path, &quot;.part&quot;, NULL);</code></pre></div>
+<p>The video goes into <code>clip.mkv.part</code>. Only when all of it is there, and it starts with the four bytes every Matroska file starts with, <code>g_rename()</code> gives it its real name. Whoever finds a <code>clip.mkv</code> can trust it. The check of the four bytes matters: when the camera refuses an export, it can answer with an XML message instead of a video.</p>
+<h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
+<ol>
+<li><strong>List more.</strong> Log the five newest recordings at start, not only the newest.</li>
+<li><strong>One clip per recording.</strong> Put the start time in the file&#39;s name, and keep the last five clips, with what you learned in lesson 2.</li>
+<li><strong>Only one kind.</strong> Export only recordings that a rule started: <code>recordingtype</code> is <code>triggered</code>.</li>
+<li><strong>Export on an event.</strong> Start the export when an input becomes active, with <code>axevent</code> as in <a href="https://axis.mohome.net/Axis_ACAP_Tutorial_IO/01-read-input/">IO lesson 1</a>.</li>
+</ol>
+<h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
+<p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> shows how. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
+<p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/03-recordings/app/main.c, which code runs in the export thread and which on the main loop? What do they share, and what happens when the SD card is unmounted during an export?</code></pre></div>
+<p><strong>Change it.</strong> This is exercise 1 from <em>Try it yourself</em>. In <strong>Agent</strong> mode:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/03-recordings, log the five newest recordings when the app starts, one line each. Later, keep logging only the newest one when it changes. Then build the lesson with ./build.sh and fix any errors.</code></pre></div>
+<p><strong>Check its work</strong> before you keep it:</p>
+<ul>
+<li>It uses <code>list_recordings()</code> with another number, and doesn&#39;t fetch everything.</li>
+<li>It works with fewer than five recordings, and with none.</li>
+<li>It frees the list, or uses <code>g_autoptr(GPtrArray)</code> as the code does now.</li>
+</ul>
+<p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>The export doesn&#39;t work. Here is the app&#39;s log:
+&lt;paste the log lines&gt;</code></pre></div>
+<h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
+<details>
+<summary><code>No recordings on SD_DISK</code></summary><p>The disk is empty, or the recordings are on another one. Leave <code>diskid</code> out, as in <em>Is there a recording?</em>, and look at the <code>diskid</code> in the answer.</p>
+</details><details>
+<summary><code>No export: no finished recording on SD_DISK</code></summary><p>The newest 20 recordings all still run, or there are none. Stop one, or wait until it&#39;s finished.</p>
+</details><details>
+<summary><code>Could not get a VAPIX account</code></summary><p>The Axis device has no VAPIX service accounts: they came with AXIS OS 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under <code>resources.dbus.requiredMethods</code>.</p>
+</details><details>
+<summary><code>The camera can't export this recording: ...</code></summary><p>The rest of the line is the camera&#39;s answer, with an error code and a text. The recording may just have been deleted to make space, or it may be damaged.</p>
+</details><details>
+<summary><code>Listing the recordings failed: Couldn't connect to server</code> or <code>Timeout was reached</code></summary><p>The app can&#39;t reach <code>127.0.0.12</code>. If the camera uses a proxy (<strong>System -&gt; Network -&gt; Global proxies</strong>), add <code>127.0.0.12</code> to its <strong>No proxy</strong> list.</p>
+</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<p>Axis&#39;s own example code for the parts, to compare with:</p>
+<ul>
+<li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/vapix" target="_blank" rel="noopener"><code>vapix</code></a>: a VAPIX service account from D-Bus, and a request with libcurl.</li>
+<li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/recording-playback" target="_blank" rel="noopener"><code>recording-playback</code></a>: newer APIs that find recordings over D-Bus and give the app each piece of video as a file. They came with ACAP Native SDK 12.11, so this lesson, which also runs on AXIS OS 11.11, doesn&#39;t use them.</li>
+</ul>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+<p>This is the last lesson of this track so far. For more ideas, look at the <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/">other tracks</a>.</p>
+
+      <nav class="pager" aria-label="Lesson navigation">
+        <a class="prev" href="../02-keep-tidy/"><small>Previous</small>Keep the disk tidy</a>
+        <span></span>
+      </nav>
+    </article>
+  </main>
+  <footer>
+    <div class="footer-links">
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/issues" target="_blank" rel="noopener">Report an issue</a>
+      <a href="/about/">About &amp; contact</a>
+      <a href="https://axis.mohome.net/">All projects</a>
+      <a href="https://github.com/sponsors/Mo3he" target="_blank" rel="noopener">Sponsor</a>
+      <a href="https://buymeacoffee.com/mo3he" target="_blank" rel="noopener">Buy Me a Coffee</a>
+    </div>
+    <p>&copy; Weston Blieden &middot; BSD 3-Clause</p>
+    <p class="fine">Independent, community-developed tutorials. Not an official Axis product and not affiliated with, endorsed by, or supported by Axis Communications AB.</p>
+  </footer>
+  <script src="../assets/tutorial.js?v=db54ca3d60"></script>
+</body>
+</html>

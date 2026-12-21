@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "2.0.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "sto_files",
+      "friendlyName": "Storage 1 Files",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.0",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    },
+    "configuration": {
+      "paramConfig": [
+        { "name": "Disk", "default": "SD_DISK", "type": "string" },
+        { "name": "WriteEverySeconds", "default": "10", "type": "int:min=1;max=3600" },
+        { "name": "KeepFiles", "default": "yes", "type": "bool:no,yes" }
+      ]
+    }
+  }
+}

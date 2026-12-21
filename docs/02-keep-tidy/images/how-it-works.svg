@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Your app, sto_tidy, adds a row to a queue in memory every 10 seconds. 1: every 60 seconds it checks if it can write: is the disk there, writable, not full, with enough free space? If not, the rows wait in memory. 2: if so, it adds all waiting rows to the newest file in its folder. 3: when all its files together are too big, it deletes the oldest.">
+  <style>
+    .frame { fill: #eef1f6; stroke: #c9cfd8; stroke-width: 1.5; }
+    .box { fill: #ffffff; stroke: #c9cfd8; stroke-width: 1.5; }
+    .t { fill: #1a1d27; font-weight: 700; font-size: 16px; }
+    .s { fill: #5f6577; font-size: 13.5px; }
+    .k { fill: #5f6577; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+    .c { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .route-page { stroke: #15803d; fill: none; stroke-width: 2.5; }
+    .route-api { stroke: #2563eb; fill: none; stroke-width: 2.5; }
+    .page-text { fill: #15803d; font-weight: 600; }
+    .api-text { fill: #2563eb; font-weight: 600; }
+    .head-page { fill: #15803d; }
+    .head-api { fill: #2563eb; }
+  </style>
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-page" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-api" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="frame" x="10" y="12" width="860" height="326" rx="18"/>
+  <text class="k" x="32" y="40">AXIS DEVICE</text>
+  <rect class="box" x="30" y="110" width="180" height="130" rx="12"/>
+  <text class="t" x="120" y="151.5" text-anchor="middle">Rows in memory</text>
+  <text class="s" x="120" y="170.5" text-anchor="middle">one more every</text>
+  <text class="s" x="120" y="189.5" text-anchor="middle">10 seconds</text>
+  <text class="s" x="120" y="208.5" text-anchor="middle">at most 1000</text>
+  <rect class="box" x="350" y="110" width="170" height="130" rx="12"/>
+  <text class="t" x="435" y="151.5" text-anchor="middle">Can we write?</text>
+  <text class="s" x="435" y="170.5" text-anchor="middle">disk there, writable,</text>
+  <text class="s" x="435" y="189.5" text-anchor="middle">not full, enough</text>
+  <text class="s" x="435" y="208.5" text-anchor="middle">free space</text>
+  <rect class="box" x="650" y="60" width="200" height="260" rx="12"/>
+  <text class="t" x="750" y="88" text-anchor="middle">Our folder</text>
+  <rect class="box" x="670" y="105" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="135" text-anchor="middle">newest file</text>
+  <rect class="box" x="670" y="175" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="205" text-anchor="middle">older file</text>
+  <rect class="box" x="670" y="250" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="280" text-anchor="middle">oldest file</text>
+  <path class="route-api" d="M210 175 H348" marker-end="url(#m2)"/>
+  <text class="s api-text" x="279" y="165" text-anchor="middle">1. every 60 s</text>
+  <path class="route-page" d="M520 130 H668" marker-end="url(#m1)"/>
+  <text class="s page-text" x="585" y="120" text-anchor="middle">2. yes: add</text>
+  <path class="route-api" d="M435 240 V285 H120 V242" marker-end="url(#m2)"/>
+  <text class="s api-text" x="278" y="306" text-anchor="middle">no: the rows wait</text>
+  <text class="s page-text" x="585" y="272" text-anchor="middle">3. too much:</text>
+  <text class="s page-text" x="585" y="290" text-anchor="middle">delete it</text>
+  <path class="route-page" d="M632 278 H668" marker-end="url(#m1)"/>
+</svg>

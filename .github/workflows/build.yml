@@ -1,0 +1,117 @@
+---
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Version to draft a release for (e.g. 1.0.0). Empty builds only."
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lessons:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [aarch64, armv7hf]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build every lesson
+        # The maintainer's vendor (repo variables), so a release draft can be
+        # signed as built; empty in forks, where build.sh keeps its default.
+        env:
+          VENDOR: ${{ vars.ACAP_VENDOR }}
+          VENDOR_ID: ${{ vars.ACAP_VENDOR_ID }}
+        run: ARCHES=${{ matrix.arch }} ./build-all.sh
+
+      - name: Verify packages
+        run: |
+          set -euo pipefail
+          for package in out/*.eap; do
+            echo "== $package"
+            tar tzf "$package" >/dev/null
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lesson-packages-${{ matrix.arch }}
+          path: out/*.eap
+          if-no-files-found: error
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install site tools
+        run: npm ci --ignore-scripts
+
+      - name: Rebuild the website
+        run: npm run site
+
+      - name: docs/ and the exercises must match the lessons
+        run: |
+          if ! git diff --quiet -- docs lessons; then
+            git status --short docs lessons
+            echo "docs/ or an exercise is out of date: run 'npm run site' and commit the result" >&2
+            exit 1
+          fi
+
+      - name: Images must be WebP
+        run: |
+          others=$(find lessons site docs -path '*/images/*' -type f ! -name '*.webp' ! -name '*.svg' ! -name 'og-image.*')
+          if [ -n "$others" ]; then
+            echo "$others"
+            echo 'Lesson images must be WebP (screenshots) or SVG (diagrams); only the social preview cards (og-image) are JPEG' >&2
+            exit 1
+          fi
+
+  # Unsigned packages go to a DRAFT release; ../acap-sign.sh signs and
+  # publishes it, which creates the tag.
+  release:
+    needs: [lessons, site]
+    if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lesson-packages-*
+          merge-multiple: true
+          path: out
+
+      - name: Create or refresh the draft release
+        run: |
+          set -euo pipefail
+          notes=$(awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md)
+          if gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
+            gh release upload "$TAG" out/*.eap --clobber
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG is already published; refusing to touch it" >&2
+            exit 1
+          else
+            gh release create "$TAG" out/*.eap --draft \
+              --title "ACAP Storage and recordings ${{ inputs.release }}" --notes "$notes"
+          fi

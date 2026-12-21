@@ -1,0 +1,14 @@
+{
+  "repo": "Mo3he/Axis_ACAP_Tutorial_Storage",
+  "hue": 290,
+  "hub": {
+    "repo": "Mo3he/Axis_ACAP_Tutorials"
+  },
+  "title": "Storage and recordings on Axis devices | Learn ACAP",
+  "shortTitle": "Storage",
+  "kicker": "Learn ACAP · Storage and recordings track",
+  "heroTitle": "Write files and <span>read recordings</span>",
+  "description": "Write files to the camera's SD card or a network share, keep them within limits, and find and export the camera's own recordings. Every lesson is a small app in C.",
+  "startButton": "Start lesson 1: write files",
+  "lessonsHeading": "Lessons"
+}

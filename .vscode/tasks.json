@@ -1,0 +1,111 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ACAP: build this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && ./build.sh",
+      "problemMatcher": {
+        "owner": "acap",
+        "source": "gcc",
+        "fileLocation": [
+          "relative",
+          "${fileDirname}"
+        ],
+        "pattern": {
+          "regexp": "^(?:#\\d+\\s+)?(?:\\d+\\.\\d+\\s+)?([^\\s:][^:]*\\.[ch]):(\\d+):(\\d+):\\s+(?:fatal\\s+)?(warning|error|note):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "ACAP: install this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && cam.sh install build/*.eap",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ACAP: start this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && cam.sh start \"$APP\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ACAP: build, install and start this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && ./build.sh && cam.sh install build/*.eap && cam.sh start \"$APP\"",
+      "problemMatcher": {
+        "owner": "acap",
+        "source": "gcc",
+        "fileLocation": [
+          "relative",
+          "${fileDirname}"
+        ],
+        "pattern": {
+          "regexp": "^(?:#\\d+\\s+)?(?:\\d+\\.\\d+\\s+)?([^\\s:][^:]*\\.[ch]):(\\d+):(\\d+):\\s+(?:fatal\\s+)?(warning|error|note):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ACAP: logs of this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && cam.sh logs \"$APP\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ACAP: follow the logs of this lesson",
+      "type": "shell",
+      "command": "cd \"${fileDirname}\" && while [ ! -f build.sh ] && [ \"$PWD\" != / ]; do cd ..; done && [ -f build.sh ] || { echo \"Open a file inside a lesson folder first\" >&2; exit 1; }; . \"$HOME/acap/Axis_ACAP_Tutorials/camera.env\" && APP=$(sed -n 's/.*\"appName\": *\"\\([^\"]*\\)\".*/\\1/p' app/manifest.json) && cam.sh follow \"$APP\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ACAP: copy the SDK headers for code completion",
+      "type": "shell",
+      "command": "tools/sdk-headers.sh",
+      "problemMatcher": []
+    }
+  ]
+}

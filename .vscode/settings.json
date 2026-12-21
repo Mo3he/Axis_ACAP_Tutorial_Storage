@@ -1,0 +1,10 @@
+{
+  "search.exclude": {
+    "docs/**": true,
+    "**/build/**": true,
+    "out/**": true
+  },
+  "files.readonlyInclude": {
+    ".sdk/**": true
+  }
+}

@@ -1,0 +1,740 @@
+/* Lesson pages. Builds on base.css (the shared axis.mohome.net look). */
+
+/* "Learn" category colors */
+/* Each track has its hue (site.json "hue", set on <html>); green by default. */
+:root {
+  --c: hsl(var(--hue, 145) 69% 58%);
+  --hero: radial-gradient(ellipse at 92% 10%, hsl(var(--hue, 145) 66% 39%) 0, transparent 62%),
+    linear-gradient(120deg, hsl(var(--hue, 145) 74% 9%), hsl(var(--hue, 145) 79% 20%) 65%, hsl(var(--hue, 145) 75% 29%));
+  --hl: hsl(var(--hue, 145) 75% 88%);
+  --ink: hsl(var(--hue, 145) 74% 17%);
+}
+[data-theme="light"] {
+  --c: hsl(var(--hue, 145) 76% 29%);
+}
+
+/* Lesson hero */
+.lesson-hero {
+  padding: clamp(1rem, 4vw, 2.5rem) 0 clamp(1.75rem, 4vw, 2.75rem);
+}
+.lesson-hero h1 {
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 0.75rem;
+}
+.lesson-hero p {
+  color: #d7f5e3;
+  max-width: 68ch;
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.facts > * {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+/* Layout: lesson list on the left, text on the right */
+main.lesson {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  gap: 2.5rem;
+  padding-top: 2rem;
+}
+.lesson-nav {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  font-size: 0.92rem;
+}
+.lesson-nav .track-home {
+  display: block;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 0.6rem;
+}
+.lesson-nav ol {
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+.lesson-nav a {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--muted);
+}
+.lesson-nav a:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.lesson-nav a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--c);
+}
+.num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  color: var(--c);
+}
+
+/* Sections of the current lesson */
+.lesson-nav li.current > a {
+  margin-bottom: 0.2rem;
+}
+.lesson-nav .toc {
+  margin: 0 0 0.6rem 1.35rem;
+  padding: 0;
+  gap: 0;
+}
+.lesson-nav .toc a {
+  display: block;
+  padding: 0.25rem 0.5rem 0.25rem 0.85rem;
+  border-left: 2px solid var(--border);
+  border-radius: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.lesson-nav .toc a:hover {
+  background: none;
+}
+.lesson-nav .toc a.active {
+  color: var(--c);
+  font-weight: 700;
+  border-left-color: var(--c);
+}
+
+/* Readable text */
+.prose {
+  min-width: 0;
+}
+.prose.wide {
+  max-width: 56rem;
+  padding-top: 2rem;
+}
+.prose h2 {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+  margin: 2.5rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.prose h2::before {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 1.4rem;
+  border-radius: 0.3rem;
+  background: var(--c);
+}
+.prose h3 {
+  font-size: 1.2rem;
+  margin: 1.75rem 0 0.5rem;
+}
+.prose h4 {
+  margin: 1.25rem 0 0.4rem;
+}
+.prose .anchor {
+  order: 9;
+  opacity: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.prose h2:hover .anchor,
+.prose h3:hover .anchor {
+  opacity: 1;
+}
+/* The hover "#" sits in the left margin, so headings line up with the text. */
+.prose h3,
+.prose h4 {
+  position: relative;
+}
+.prose h3 .anchor,
+.prose h4 .anchor {
+  position: absolute;
+  right: 100%;
+  padding-right: 0.4rem;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose table,
+.prose figure,
+.prose .code,
+.prose .callout,
+.prose .tabs,
+.prose details {
+  margin: 0 0 1rem;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.4rem;
+}
+.prose li {
+  margin: 0.25rem 0;
+}
+.prose a {
+  text-decoration: underline;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.prose th {
+  color: var(--muted);
+  font-weight: 700;
+}
+.prose figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+}
+.prose figcaption {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-top: 0.4rem;
+}
+.prose details {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+}
+.prose summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.prose details[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Folder trees: ```tree in Markdown */
+.tree {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 2rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+.tree li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0;
+  padding: 0.18rem 0.6rem;
+  border-radius: 0.4rem;
+}
+.tree li:hover {
+  background: var(--surface-2);
+}
+.tree-name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.tree-indent {
+  align-self: stretch;
+  flex: none;
+  width: calc(var(--d) * 1.35rem);
+  margin: -0.18rem -0.45rem -0.18rem 0;
+  background: repeating-linear-gradient(to right, transparent 0 0.55rem, var(--border) 0.55rem calc(0.55rem + 1px), transparent calc(0.55rem + 1px) 1.35rem);
+}
+.tree svg {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.tree .folder svg {
+  fill: color-mix(in srgb, var(--c) 30%, transparent);
+  stroke: var(--c);
+}
+.tree .package svg {
+  fill: color-mix(in srgb, var(--amber) 25%, transparent);
+  stroke: var(--amber);
+}
+.tree code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 0.95em;
+  color: var(--text);
+}
+.tree .folder code {
+  font-weight: 700;
+}
+.tree-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.tree-desc em {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+  margin-left: 0.3rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--amber);
+}
+.tree .built code {
+  color: var(--muted);
+}
+/* Long file names and paths may break anywhere, so narrow screens never
+   scroll sideways. */
+p code,
+li code,
+td code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .tree,
+  .tree li {
+    grid-template-columns: 1fr;
+  }
+  .tree-name {
+    white-space: normal;
+  }
+  .tree-desc {
+    padding-left: calc(var(--d) * 1.35rem + 1.5rem);
+    font-size: 0.85rem;
+  }
+}
+
+/* Code blocks with a copy button */
+.code {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+.code pre {
+  overflow-x: auto;
+  padding: 1rem 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.code pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.code .lang {
+  position: absolute;
+  top: 0.35rem;
+  right: 4.4rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.code .copy {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.4rem;
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+.code .copy:hover {
+  color: var(--text);
+}
+
+/* Callouts: > [!NOTE] in Markdown */
+.callout {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+}
+.callout > strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.callout p:last-child {
+  margin-bottom: 0;
+}
+.callout.tip {
+  border-left-color: var(--c);
+}
+.callout.warning,
+.callout.caution {
+  border-left-color: var(--amber);
+}
+.callout.important {
+  border-left-color: #a855f7;
+}
+
+/* Tabs: <!-- tabs:os --> in Markdown */
+.tabs {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.tab-list button {
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab-list button[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 700;
+}
+.tab-panel {
+  padding: 1rem 1rem 0.1rem;
+}
+.tab-panel .code {
+  background: var(--bg);
+}
+
+/* Previous / next */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 3rem;
+  max-width: none;
+  padding: 0;
+}
+.pager a {
+  display: block;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.pager a:hover {
+  border-color: var(--c);
+}
+.pager small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pager .next {
+  text-align: right;
+}
+
+/* Landing page */
+.landing .path {
+  padding-top: 2.5rem;
+}
+.landing .path h2 {
+  font-size: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.landing .path h2::before {
+  content: "";
+  width: 0.7rem;
+  height: 1.6rem;
+  border-radius: 0.3rem;
+  background: var(--c);
+}
+.lesson-cards,
+.track-cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.lesson-cards a,
+.track-cards a,
+.track-cards .soon > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--c);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.lesson-cards a,
+.track-cards a {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 70%), var(--surface);
+}
+/* A track card in the track's own color. */
+.track-cards li[style] {
+  --c: hsl(var(--hue) 69% 58%);
+}
+[data-theme="light"] .track-cards li[style] {
+  --c: hsl(var(--hue) 76% 29%);
+}
+.lesson-cards a:hover,
+.track-cards a:hover {
+  transform: translateY(-3px);
+  border-color: var(--c);
+}
+.lesson-cards span:not(.num),
+.track-cards span {
+  color: var(--muted);
+}
+.lesson-cards small,
+.track-cards small {
+  margin-top: auto;
+  color: var(--c);
+  font-weight: 700;
+}
+.track-cards .soon > div {
+  opacity: 0.65;
+  border-top-color: var(--border);
+}
+
+@media (max-width: 860px) {
+  main.lesson {
+    grid-template-columns: 1fr;
+  }
+  .lesson-nav {
+    position: static;
+    max-height: none;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-cards a,
+  .track-cards a {
+    transition: none;
+  }
+}
+
+/* Sequence diagrams: ```sequence in Markdown */
+.seq {
+  margin: 0 0 1rem;
+  padding: 1rem 0.75rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.seq-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lanes), minmax(11rem, 1fr));
+  row-gap: 0.4rem;
+  min-width: calc(var(--lanes) * 11rem);
+}
+.seq-lane {
+  grid-row: 1;
+  justify-self: center;
+  margin-bottom: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--c);
+  border-radius: 0.6rem;
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-align: center;
+}
+.seq code {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.seq-lane small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.seq-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.seq-msg {
+  padding: 0.15rem 0;
+}
+.seq-label {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 0.75rem 0.2rem;
+  font-size: 0.88rem;
+  text-align: center;
+}
+.seq-arrow {
+  position: relative;
+  height: 0;
+  border-top: 2px solid var(--text);
+  margin: 0 calc(100% / (2 * var(--span)));
+}
+.seq-msg.reply .seq-arrow {
+  border-top-style: dashed;
+  border-top-color: var(--muted);
+}
+.seq-arrow::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  border: 5px solid transparent;
+}
+.seq-msg.right .seq-arrow::after {
+  right: -2px;
+  border-left: 9px solid var(--text);
+  border-right: 0;
+}
+.seq-msg.left .seq-arrow::after {
+  left: -2px;
+  border-right: 9px solid var(--text);
+  border-left: 0;
+}
+.seq-msg.reply.right .seq-arrow::after {
+  border-left-color: var(--muted);
+}
+.seq-msg.reply.left .seq-arrow::after {
+  border-right-color: var(--muted);
+}
+.seq-note {
+  justify-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 95%;
+  margin: 0.2rem 0;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--amber) 12%, var(--surface));
+  font-size: 0.86rem;
+}
+.seq-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.6rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.seq-divider::before,
+.seq-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--border);
+}
+.seq-divider span {
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+/* Diagrams drawn as SVG in a lesson's images folder, themed here */
+.diagram {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.diagram-svg .frame { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5; }
+.diagram-svg .box { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.diagram-svg .t { fill: var(--text); font-weight: 700; font-size: 16px; }
+.diagram-svg .s { fill: var(--muted); font-size: 13.5px; }
+.diagram-svg .k { fill: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+.diagram-svg .c { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.diagram-svg .route-page { stroke: var(--c); fill: none; stroke-width: 2.5; }
+.diagram-svg .route-api { stroke: var(--accent); fill: none; stroke-width: 2.5; }
+.diagram-svg .blocked { stroke: #ef4444; fill: none; stroke-width: 2; stroke-dasharray: 6 5; }
+.diagram-svg .wire { stroke: var(--muted); fill: none; stroke-width: 2; stroke-dasharray: 7 5; }
+.diagram-svg .page-text { fill: var(--c); font-weight: 600; }
+.diagram-svg .api-text { fill: var(--accent); font-weight: 600; }
+.diagram-svg .blocked-text { fill: #ef4444; font-weight: 600; }
+.diagram-svg .head-page { fill: var(--c); }
+.diagram-svg .head-api { fill: var(--accent); }
+.diagram-svg .on { fill: var(--c); }
+.diagram-svg .on-soft { fill: var(--c); fill-opacity: 0.14; stroke: var(--c); stroke-width: 1.5; }
+.diagram-svg .guide { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+.diagram-svg .axis { stroke: var(--border); stroke-width: 1.5; }
+.diagram-svg .lock { fill: none; stroke: var(--text); stroke-width: 1.8; }

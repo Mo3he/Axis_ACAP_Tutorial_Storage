@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" style="--hue:290">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage and recordings on Axis devices | Learn ACAP</title>
+  <meta name="description" content="Write files to the camera&#39;s SD card or a network share, keep them within limits, and find and export the camera&#39;s own recordings. Every lesson is a small app in C.">
+  <link rel="canonical" href="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/">
+  <meta property="og:title" content="Storage and recordings on Axis devices | Learn ACAP">
+  <meta property="og:description" content="Write files to the camera&#39;s SD card or a network share, keep them within limits, and find and export the camera&#39;s own recordings. Every lesson is a small app in C.">
+  <meta property="og:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/images/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/images/og-image.jpg">
+  <link rel="stylesheet" href="assets/base.css?v=5c3c55c884">
+  <link rel="stylesheet" href="assets/tutorial.css?v=9826775b06">
+</head>
+<body>
+  <div class="top"><div class="wrap">
+  <nav>
+    <a class="crumb" href="https://axis.mohome.net/Axis_ACAP_Tutorials/">&larr; All tutorials</a>
+    <div class="links">
+      <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/" class="opt">All tutorials</a>
+      <a href="/about/" class="opt">About &amp; contact</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <header class="hero">
+    <div class="kicker"><span class="k">Learn ACAP · Storage and recordings track</span></div>
+    <h1>Write files and <span>read recordings</span></h1>
+    <p>Write files to the camera&#39;s SD card or a network share, keep them within limits, and find and export the camera&#39;s own recordings. Every lesson is a small app in C.</p>
+    <p class="notice"><strong>Disclaimer:</strong> Independent, community-developed tutorials. Not an official Axis product and not affiliated with, endorsed by, or supported by Axis Communications AB.</p>
+    <div class="hero-buttons">
+      <a href="01-write-files/" class="btn btn-primary">Start lesson 1: write files</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" class="btn btn-outline" target="_blank" rel="noopener">Code on GitHub</a>
+    </div>
+  </header>
+  </div></div>
+  <main class="wrap landing">
+    <article class="prose wide">
+<h2 id="what-youll-build"><a class="anchor" href="#what-youll-build" aria-hidden="true">#</a>What you&#39;ll build</h2>
+<p>Three small apps for the disks of an Axis device, an SD card or a network share:</p>
+<ol>
+<li><strong>Write files.</strong> The app gets its own folder on the disk, adds a line to a file now and then, and lets go of the disk in time when someone unmounts it.</li>
+<li><strong>Keep the disk tidy.</strong> The app writes in batches, starts new files, deletes its oldest ones, and keeps its rows in memory while the disk is full or away.</li>
+<li><strong>Find and export recordings.</strong> The app asks the camera for its own recordings with VAPIX, and saves the end of the newest one as a clip.</li>
+</ol>
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start" aria-hidden="true">#</a>Before you start</h2>
+<p>Do <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/">Foundations lessons</a> 0 to 3 first (lesson 5, debugging, and lesson 6, coding with an AI assistant, are recommended too). This track uses the same computer setup, <code>build.sh</code>, <code>cam.sh</code> and <code>camera.env</code>, and builds on settings.</p>
+<p>You need an Axis device with AXIS OS 11.11 up to 13 and a disk: an SD card in its slot, or a network share (NAS) added on the device&#39;s web page. Lesson 3 also needs at least one recording on that disk. If your camera only accepts HTTPS, as new AXIS OS 13 cameras do, use <code>https://</code> and <code>-k</code> in the <code>curl</code> commands, as <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/00-setup/">Foundations lesson 0</a> explains.</p>
+<p>Is the disk ready? Ask the device:</p>
+<div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; &quot;http://$CAM/axis-cgi/disks/list.cgi?diskid=all&quot;</code></pre></div>
+<p>Look for <code>status=&quot;OK&quot;</code> next to <code>diskid=&quot;SD_DISK&quot;</code> or <code>diskid=&quot;NetworkShare&quot;</code>.</p>
+<div class="callout warning"><strong>Warning</strong><p>Formatting a disk deletes everything on it, also the recordings. These lessons never need it. If your card is new and the device asks for it, check first that nothing on the card is needed.</p>
+</div>
+<h2 id="where-can-an-app-keep-things"><a class="anchor" href="#where-can-an-app-keep-things" aria-hidden="true">#</a>Where can an app keep things?</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Settings</th>
+<th>The app&#39;s <code>localdata</code> folder</th>
+<th>SD card or network share</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>For</td>
+<td>A few short values</td>
+<td>Small files the app needs itself</td>
+<td>Logs, measurements, pictures, clips</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Bytes</td>
+<td>Kilobytes to a few megabytes</td>
+<td>As much as you allow</td>
+</tr>
+<tr>
+<td>Writing often</td>
+<td>No</td>
+<td>No: it&#39;s the device&#39;s own flash memory, which wears out</td>
+<td>Yes, in batches</td>
+</tr>
+<tr>
+<td>Always there</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No: it can be missing, full or read-only</td>
+</tr>
+</tbody></table>
+<p>The last row is why this track exists. Axis explains the wear in <a href="https://developer.axis.com/acap/reference/resource-management/persistent-storage/" target="_blank" rel="noopener">Persistent storage</a>.</p>
+
+    </article>
+    <section class="path" id="lessons">
+      <h2>Lessons</h2>
+      <ol class="lesson-cards">
+<li><a href="01-write-files/"><span class="num">1</span><strong>Write files to the SD card or network share</strong><span>Give your app its own folder on the camera&#39;s SD card or network share, add to a file there, and let go of the disk in time when it is unmounted, full or removed.</span><small>45 to 90 minutes</small></a></li>
+<li><a href="02-keep-tidy/"><span class="num">2</span><strong>Keep the disk tidy</strong><span>Keep your app&#39;s files within limits, write in batches, and lose nothing while the disk is full, read-only or away.</span><small>45 to 90 minutes</small></a></li>
+<li><a href="03-recordings/"><span class="num">3</span><strong>Find and export recordings</strong><span>Ask the camera for its own recordings with VAPIX from inside your app, and save the end of the newest one as a video clip.</span><small>1 to 2 hours</small></a></li>
+      </ol>
+    </section>
+    
+  </main>
+  <footer>
+    <div class="footer-links">
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/issues" target="_blank" rel="noopener">Report an issue</a>
+      <a href="/about/">About &amp; contact</a>
+      <a href="https://axis.mohome.net/">All projects</a>
+      <a href="https://github.com/sponsors/Mo3he" target="_blank" rel="noopener">Sponsor</a>
+      <a href="https://buymeacoffee.com/mo3he" target="_blank" rel="noopener">Buy Me a Coffee</a>
+    </div>
+    <p>&copy; Weston Blieden &middot; BSD 3-Clause</p>
+    <p class="fine">Independent, community-developed tutorials. Not an official Axis product and not affiliated with, endorsed by, or supported by Axis Communications AB.</p>
+  </footer>
+  <script src="assets/tutorial.js?v=db54ca3d60"></script>
+</body>
+</html>

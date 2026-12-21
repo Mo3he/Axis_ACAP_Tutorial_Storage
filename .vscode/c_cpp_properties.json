@@ -1,0 +1,27 @@
+{
+  "configurations": [
+    {
+      "name": "ACAP aarch64",
+      "compilerPath": "",
+      "cStandard": "gnu17",
+      "intelliSenseMode": "linux-gcc-arm64",
+      "includePath": [
+        "${workspaceFolder}/.sdk/aarch64/include",
+        "${workspaceFolder}/.sdk/aarch64/include/axsdk",
+        "${workspaceFolder}/.sdk/aarch64/include/glib-2.0",
+        "${workspaceFolder}/.sdk/aarch64/lib/glib-2.0/include",
+        "${workspaceFolder}/.sdk/aarch64/include/gio-unix-2.0",
+        "${workspaceFolder}/.sdk/aarch64/include/cairo",
+        "${workspaceFolder}/.sdk/aarch64/include/freetype2",
+        "${workspaceFolder}/.sdk/aarch64/include/pixman-1",
+        "${workspaceFolder}/.sdk/aarch64/include/libpng16",
+        "${workspaceFolder}/.sdk/aarch64/include/vdo",
+        "${workspaceFolder}/.sdk/aarch64/gcc-include"
+      ],
+      "forcedInclude": [
+        "${workspaceFolder}/.sdk/aarch64/gcc-include/predefined.h"
+      ]
+    }
+  ],
+  "version": 4
+}

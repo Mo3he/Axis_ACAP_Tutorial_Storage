@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Your app, sto_recordings. 1: it gets its own VAPIX service account from the camera over D-Bus. 2: it asks record/list.cgi on 127.0.0.12 for the newest recordings. 3: it asks exportrecording.cgi for the end of the newest finished one; the camera reads the recording from the SD card. 4: the app writes the video it gets to clip.mkv in its own folder on the SD card.">
+  <style>
+    .frame { fill: #eef1f6; stroke: #c9cfd8; stroke-width: 1.5; }
+    .box { fill: #ffffff; stroke: #c9cfd8; stroke-width: 1.5; }
+    .t { fill: #1a1d27; font-weight: 700; font-size: 16px; }
+    .s { fill: #5f6577; font-size: 13.5px; }
+    .k { fill: #5f6577; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+    .c { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .route-page { stroke: #15803d; fill: none; stroke-width: 2.5; }
+    .route-api { stroke: #2563eb; fill: none; stroke-width: 2.5; }
+    .page-text { fill: #15803d; font-weight: 600; }
+    .api-text { fill: #2563eb; font-weight: 600; }
+    .head-page { fill: #15803d; }
+    .head-api { fill: #2563eb; }
+  </style>
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-page" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-api" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="frame" x="10" y="12" width="860" height="346" rx="18"/>
+  <text class="k" x="32" y="40">AXIS DEVICE</text>
+  <rect class="box" x="30" y="60" width="170" height="280" rx="12"/>
+  <text class="t" x="115" y="195.5" text-anchor="middle">Your app</text>
+  <text class="s c" x="115" y="214.5" text-anchor="middle">sto_recordings</text>
+  <rect class="box" x="400" y="55" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="87.5" text-anchor="middle">Service account</text>
+  <rect class="box" x="400" y="130" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="153" text-anchor="middle">List</text>
+  <text class="s c" x="495" y="172" text-anchor="middle">record/list.cgi</text>
+  <rect class="box" x="400" y="205" width="190" height="55" rx="12"/>
+  <text class="t" x="495" y="228" text-anchor="middle">Export</text>
+  <text class="s c" x="495" y="247" text-anchor="middle">exportrecording.cgi</text>
+  <rect class="box" x="690" y="55" width="160" height="285" rx="12"/>
+  <text class="t" x="770" y="155" text-anchor="middle">SD card</text>
+  <text class="s" x="770" y="174" text-anchor="middle">the camera's</text>
+  <text class="s" x="770" y="193" text-anchor="middle">recordings</text>
+  <text class="s" x="770" y="212" text-anchor="middle"></text>
+  <text class="s" x="770" y="231" text-anchor="middle">your folder:</text>
+  <text class="s c" x="770" y="250" text-anchor="middle">clip.mkv</text>
+  <path class="route-api" d="M200 87 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="77" text-anchor="middle">1. D-Bus: get it</text>
+  <path class="route-api" d="M200 160 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="150" text-anchor="middle">2. the newest?</text>
+  <path class="route-api" d="M200 235 H398" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text class="s api-text" x="299" y="225" text-anchor="middle">3. this part, please</text>
+  <path class="route-api" d="M590 160 H688" marker-end="url(#m2)"/>
+  <text class="s api-text" x="639" y="150" text-anchor="middle">reads</text>
+  <path class="route-api" d="M590 235 H688" marker-end="url(#m2)"/>
+  <text class="s api-text" x="639" y="225" text-anchor="middle">reads</text>
+  <path class="route-page" d="M200 310 H688" marker-end="url(#m1)"/>
+  <text class="s page-text" x="444" y="300" text-anchor="middle">4. write the video to clip.mkv</text>
+</svg>

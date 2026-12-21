@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "2.0.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "sto_recordings",
+      "friendlyName": "Storage 3 Recordings",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.0",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    },
+    "configuration": {
+      "paramConfig": [
+        { "name": "Disk", "default": "SD_DISK", "type": "string" },
+        { "name": "CheckEverySeconds", "default": "60", "type": "int:min=5;max=3600" },
+        { "name": "Export", "default": "no", "type": "bool:no,yes" },
+        { "name": "ClipSeconds", "default": "10", "type": "int:min=2;max=60" },
+        { "name": "KeepFiles", "default": "yes", "type": "bool:no,yes" }
+      ]
+    }
+  },
+  "resources": {
+    "dbus": {
+      "requiredMethods": ["com.axis.HTTPConf1.VAPIXServiceAccounts1.GetCredentials"]
+    },
+    "linux": {
+      "user": {
+        "groups": ["storage"]
+      }
+    }
+  }
+}

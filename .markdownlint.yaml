@@ -1,0 +1,10 @@
+---
+MD013: false
+MD033: false
+MD028: false
+MD041: false
+MD060: false
+MD025:
+  front_matter_title: ""
+# Tabs repeat their labels ("### cam.sh", "### curl") in one section.
+MD024: false

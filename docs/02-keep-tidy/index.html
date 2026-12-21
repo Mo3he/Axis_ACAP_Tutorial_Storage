@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" style="--hue:290">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keep the disk tidy | Storage</title>
+  <meta name="description" content="Keep your app&#39;s files within limits, write in batches, and lose nothing while the disk is full, read-only or away.">
+  <link rel="canonical" href="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/02-keep-tidy/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/02-keep-tidy/">
+  <meta property="og:title" content="Keep the disk tidy | Storage">
+  <meta property="og:description" content="Keep your app&#39;s files within limits, write in batches, and lose nothing while the disk is full, read-only or away.">
+  <meta property="og:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/02-keep-tidy/images/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://axis.mohome.net/Axis_ACAP_Tutorial_Storage/02-keep-tidy/images/og-image.jpg">
+  <link rel="stylesheet" href="../assets/base.css?v=5c3c55c884">
+  <link rel="stylesheet" href="../assets/tutorial.css?v=9826775b06">
+</head>
+<body>
+  <div class="top"><div class="wrap">
+  <nav>
+    <a class="crumb" href="../">&larr; Storage</a>
+    <div class="links">
+      <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/" class="opt">All tutorials</a>
+      <a href="/about/" class="opt">About &amp; contact</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <header class="lesson-hero">
+    <div class="kicker"><span class="k">Storage &middot; Lesson 2</span></div>
+    <h1>Keep the disk tidy</h1>
+    <p>Keep your app&#39;s files within limits, write in batches, and lose nothing while the disk is full, read-only or away.</p>
+    <div class="facts"><span>&#9201; 45 to 90 minutes</span><span>Needs: Lesson 1</span><a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/tree/main/lessons/02-keep-tidy" target="_blank" rel="noopener">Code on GitHub</a></div>
+  </header>
+  </div></div>
+  <main class="wrap lesson">
+    <aside class="lesson-nav" aria-label="Lessons">
+      <a class="track-home" href=".././">Storage</a>
+      <ol><li><a href="../01-write-files/"><span class="num">1</span>Write files to the SD card or network share</a></li><li class="current"><a href="../02-keep-tidy/" aria-current="page"><span class="num">2</span>Keep the disk tidy</a><ol class="toc"><li><a href="#what-youll-learn">What you&#39;ll learn</a></li><li><a href="#the-idea">The idea</a></li><li><a href="#build-install-and-run">Build, install and run</a></li><li><a href="#what-you-should-see">What you should see</a></li><li><a href="#make-it-wait-on-purpose">Make it wait on purpose</a></li><li><a href="#how-the-code-works">How the code works</a></li><li><a href="#try-it-yourself">Try it yourself</a></li><li><a href="#build-it-with-ai">Build it with AI</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#next">Next</a></li></ol></li><li><a href="../03-recordings/"><span class="num">3</span>Find and export recordings</a></li></ol>
+    </aside>
+    <article class="prose">
+<h2 id="what-youll-learn"><a class="anchor" href="#what-youll-learn" aria-hidden="true">#</a>What you&#39;ll learn</h2>
+<ul>
+<li>How to write in <strong>batches</strong>, with rows waiting in memory</li>
+<li>What <strong>rotation</strong> is: starting new files and deleting the oldest</li>
+<li>How to check the free space before you write</li>
+<li>How to keep collecting while the disk is full or away</li>
+</ul>
+<h2 id="the-idea"><a class="anchor" href="#the-idea" aria-hidden="true">#</a>The idea</h2>
+<p>Lesson 1&#39;s app adds to one file forever. After a few years, or a few hours with a value every millisecond, that file fills the disk. The camera needs the same disk for its recordings, so an app must decide how much space it takes, and stay under that.</p>
+<p>It also loses lines: while the disk is away, nothing is written. This app separates the two jobs. One timer <strong>collects</strong>: it puts a row in a queue in memory. Another one <strong>writes</strong>: it adds all rows that wait to a file, if the disk is ready. If it isn&#39;t, the rows just keep waiting.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Disk</code></td>
+<td><code>SD_DISK</code></td>
+<td>The disk to use. Read when the app starts.</td>
+</tr>
+<tr>
+<td><code>SampleEverySeconds</code></td>
+<td><code>10</code></td>
+<td>How often to make a row</td>
+</tr>
+<tr>
+<td><code>WriteEverySeconds</code></td>
+<td><code>60</code></td>
+<td>How often to write the rows that wait</td>
+</tr>
+<tr>
+<td><code>MaxFileKB</code></td>
+<td><code>64</code></td>
+<td>Start a new file when this one is so big</td>
+</tr>
+<tr>
+<td><code>MaxTotalKB</code></td>
+<td><code>1024</code></td>
+<td>All files of the app together. Above this, the oldest are deleted.</td>
+</tr>
+<tr>
+<td><code>MinFreeMB</code></td>
+<td><code>100</code></td>
+<td>Don&#39;t write when the disk has less free space than this</td>
+</tr>
+<tr>
+<td><code>KeepFiles</code></td>
+<td><code>yes</code></td>
+<td><code>no</code> deletes the app&#39;s files when it stops</td>
+</tr>
+</tbody></table>
+<figure class="diagram"><svg class="diagram-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Your app, sto_tidy, adds a row to a queue in memory every 10 seconds. 1: every 60 seconds it checks if it can write: is the disk there, writable, not full, with enough free space? If not, the rows wait in memory. 2: if so, it adds all waiting rows to the newest file in its folder. 3: when all its files together are too big, it deletes the oldest.">
+  
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-page" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-api" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="frame" x="10" y="12" width="860" height="326" rx="18"/>
+  <text class="k" x="32" y="40">AXIS DEVICE</text>
+  <rect class="box" x="30" y="110" width="180" height="130" rx="12"/>
+  <text class="t" x="120" y="151.5" text-anchor="middle">Rows in memory</text>
+  <text class="s" x="120" y="170.5" text-anchor="middle">one more every</text>
+  <text class="s" x="120" y="189.5" text-anchor="middle">10 seconds</text>
+  <text class="s" x="120" y="208.5" text-anchor="middle">at most 1000</text>
+  <rect class="box" x="350" y="110" width="170" height="130" rx="12"/>
+  <text class="t" x="435" y="151.5" text-anchor="middle">Can we write?</text>
+  <text class="s" x="435" y="170.5" text-anchor="middle">disk there, writable,</text>
+  <text class="s" x="435" y="189.5" text-anchor="middle">not full, enough</text>
+  <text class="s" x="435" y="208.5" text-anchor="middle">free space</text>
+  <rect class="box" x="650" y="60" width="200" height="260" rx="12"/>
+  <text class="t" x="750" y="88" text-anchor="middle">Our folder</text>
+  <rect class="box" x="670" y="105" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="135" text-anchor="middle">newest file</text>
+  <rect class="box" x="670" y="175" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="205" text-anchor="middle">older file</text>
+  <rect class="box" x="670" y="250" width="160" height="50" rx="12"/>
+  <text class="s c" x="750" y="280" text-anchor="middle">oldest file</text>
+  <path class="route-api" d="M210 175 H348" marker-end="url(#m2)"/>
+  <text class="s api-text" x="279" y="165" text-anchor="middle">1. every 60 s</text>
+  <path class="route-page" d="M520 130 H668" marker-end="url(#m1)"/>
+  <text class="s page-text" x="585" y="120" text-anchor="middle">2. yes: add</text>
+  <path class="route-api" d="M435 240 V285 H120 V242" marker-end="url(#m2)"/>
+  <text class="s api-text" x="278" y="306" text-anchor="middle">no: the rows wait</text>
+  <text class="s page-text" x="585" y="272" text-anchor="middle">3. too much:</text>
+  <text class="s page-text" x="585" y="290" text-anchor="middle">delete it</text>
+  <path class="route-page" d="M632 278 H668" marker-end="url(#m1)"/>
+</svg>
+</figure>
+<h2 id="build-install-and-run"><a class="anchor" href="#build-install-and-run" aria-hidden="true">#</a>Build, install and run</h2>
+<p>If you opened a new terminal, load <code>camera.env</code> first. Then go to this lesson&#39;s folder, and build, install and start the app:</p>
+<div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_Storage/lessons/02-keep-tidy
+./build.sh
+cam.sh install build/Storage_2_Tidy_1_0_0_aarch64.eap
+cam.sh start sto_tidy
+cam.sh logs sto_tidy</code></pre></div>
+</div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_Storage/lessons/02-keep-tidy
+./build.sh
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; -F packfil=@build/Storage_2_Tidy_1_0_0_aarch64.eap \
+  &quot;http://$CAM/axis-cgi/applications/upload.cgi&quot;
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
+  &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=sto_tidy&quot;
+curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
+  &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_tidy</code></pre></div>
+</div></div><p>With the default settings it takes hours to fill a file. Make everything small, so you can watch it: a row every second, a write every 5 seconds, files of 1 kB and 2 kB in total:</p>
+<div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_tidy SampleEverySeconds 1
+cam.sh set sto_tidy WriteEverySeconds 5
+cam.sh set sto_tidy MaxFileKB 1
+cam.sh set sto_tidy MaxTotalKB 2</code></pre></div>
+</div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
+  --data-urlencode root.sto_tidy.SampleEverySeconds=1 \
+  --data-urlencode root.sto_tidy.WriteEverySeconds=5 \
+  --data-urlencode root.sto_tidy.MaxFileKB=1 \
+  --data-urlencode root.sto_tidy.MaxTotalKB=2</code></pre></div>
+</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+<p>The app logs this:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_ROTATE@</code></pre></div>
+<p>@TXT_ROTATE@</p>
+<h2 id="make-it-wait-on-purpose"><a class="anchor" href="#make-it-wait-on-purpose" aria-hidden="true">#</a>Make it wait on purpose</h2>
+<p>You don&#39;t have to fill a disk to see what happens on a full one. Ask for more free space than there is: set <code>MinFreeMB</code> to <code>100000000</code>, wait a little, and set it back to <code>100</code>.</p>
+<div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_tidy MinFreeMB 100000000
+sleep 10
+cam.sh set sto_tidy MinFreeMB 100</code></pre></div>
+</div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
+  --data-urlencode root.sto_tidy.MinFreeMB=100000000
+sleep 10
+curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
+  --data-urlencode root.sto_tidy.MinFreeMB=100</code></pre></div>
+</div></div><p>On our camera, with a write every 2 seconds:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_MINFREE@</code></pre></div>
+<p>@TXT_MINFREE@</p>
+<p>The same happens when you unmount the SD card, as in lesson 1. Our camera&#39;s log around an unmount:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_UNMOUNT@</code></pre></div>
+<p>@TXT_UNMOUNT@</p>
+<h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
+<p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/02-keep-tidy/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. The disk part, <code>on_disk_status()</code>, <code>set_up_disk()</code> and <code>release_disk()</code>, is the same as in lesson 1. Four parts are new.</p>
+<h3 id="1-collect-in-memory"><a class="anchor" href="#1-collect-in-memory" aria-hidden="true">#</a>1. Collect in memory</h3>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>g_queue_push_tail(app-&gt;rows, g_strdup_printf(&quot;%s,%.2f\n&quot;, time, load));
+if (app-&gt;rows-&gt;length &gt; MAX_WAITING_ROWS) {
+    g_free(g_queue_pop_head(app-&gt;rows));
+    app-&gt;lost++;
+}</code></pre></div>
+<p><code>GQueue</code> is GLib&#39;s list with two ends: new rows go in at the tail, and the oldest one is at the head. Memory is small too, so the queue has a limit of 1000 rows. When it is full, the oldest row goes, and the app counts it, to say so in the log later.</p>
+<p>Writing in batches is also kinder to the disk. An SD card wears out from many small writes more than from a few larger ones.</p>
+<div class="callout note"><strong>Note</strong><p>Rows in memory are lost if the device loses its power. <code>WriteEverySeconds</code> is how much you accept to lose.</p>
+</div>
+<h3 id="2-can-we-write-now"><a class="anchor" href="#2-can-we-write-now" aria-hidden="true">#</a>2. Can we write now?</h3>
+<p><code>why_wait()</code> returns the reason not to write, or <code>NULL</code>. After the statuses from lesson 1 it looks at the free space:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>struct statvfs info;
+if (statvfs(app-&gt;folder, &amp;info) != 0) {
+    return &quot;the free space is unknown&quot;;
+}
+if ((gint64)info.f_bavail * (gint64)info.f_frsize &lt; app-&gt;min_free) {
+    return &quot;less than MinFreeMB is free&quot;;
+}</code></pre></div>
+<p><code>statvfs()</code> is the standard C function for this. It counts in blocks: <code>f_bavail</code> is how many are free, and <code>f_frsize</code> is the size of one. <code>gint64</code> is a 64-bit number, which has room for the size of any disk.</p>
+<p><code>write_rows()</code> logs the reason only when it changes. A disk that is away for a day would otherwise fill the log.</p>
+<h3 id="3-all-or-nothing"><a class="anchor" href="#3-all-or-nothing" aria-hidden="true">#</a>3. All or nothing</h3>
+<p><code>append()</code> writes the text as in lesson 1. When that fails halfway, half a row may be in the file. So it remembers the size from before, and cuts the file back:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (ftruncate(fileno(file), before.st_size) != 0) {</code></pre></div>
+<p>The rows leave the queue only after the write went well. If it didn&#39;t, they are written next time.</p>
+<h3 id="4-rotate"><a class="anchor" href="#4-rotate" aria-hidden="true">#</a>4. Rotate</h3>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (size &gt;= app-&gt;max_file) {
+    g_clear_pointer(&amp;app-&gt;file, g_free);  // the next write starts a new one
+}
+delete_oldest(app);</code></pre></div>
+<p>A new file gets the time in its name, such as <code>load-20261221-224935.csv</code>. With the year first, sorting by name is sorting by age. The time is UTC: local time jumps back an hour in autumn, and then a newer file would sort before an older one.</p>
+<p><code>delete_oldest()</code> adds up the sizes of the app&#39;s files, and deletes from the oldest on until they fit. It never deletes the newest, the one the app writes to. <code>list_our_files()</code> only finds names that start with <code>load-</code> and end in <code>.csv</code>, so a file you put there yourself is safe.</p>
+<p>The total can go over <code>MaxTotalKB</code> for a moment, by one write: the app checks after writing.</p>
+<h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
+<ol>
+<li><strong>Delete by age.</strong> Add a setting <code>MaxDays</code>, and delete files that are older, also when there is space left. The time is in the name, and <code>g_stat()</code> gives <code>st_mtime</code>.</li>
+<li><strong>Make space.</strong> When the disk is full, <code>why_wait()</code> only waits. Delete the oldest of our own files then, but never the newest.</li>
+<li><strong>A file per day.</strong> Start a new file at midnight UTC instead of at a size.</li>
+<li><strong>Tell someone.</strong> Send an event when rows start to wait, as in <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/03-events/">Foundations lesson 3</a>, so a rule can send an email.</li>
+</ol>
+<h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
+<p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> shows how. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
+<p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/02-keep-tidy/app/main.c, what happens to a row from the moment it is made until it is deleted? Name the functions involved, and every place where a row can be lost.</code></pre></div>
+<p><strong>Change it.</strong> This is exercise 1 from <em>Try it yourself</em>. In <strong>Agent</strong> mode:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/02-keep-tidy, add a setting MaxDays (default 30, 0 = off) and delete this app&#39;s files that are older than that, except the newest file. Then build the lesson with ./build.sh and fix any errors.</code></pre></div>
+<p><strong>Check its work</strong> before you keep it:</p>
+<ul>
+<li><code>MaxDays</code> is in <code>manifest.json</code>, is read in <code>apply_settings()</code>, and is in the list of settings the app watches.</li>
+<li>It deletes through <code>list_our_files()</code>, so it can&#39;t touch other files, and it never deletes the newest one.</li>
+<li><code>0</code> turns it off, and doesn&#39;t delete everything.</li>
+</ul>
+<p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>The app deletes the wrong files. Here are its settings and its log:
+&lt;paste the log lines&gt;</code></pre></div>
+<h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
+<details>
+<summary><code>Keeping rows in memory: ...</code></summary><p>The rest of the line says why. The app tries again at every write, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>
+</details><details>
+<summary><code>... older rows were lost: too many waited</code></summary><p>The disk was away for longer than 1000 rows. Make a row less often, or raise <code>MAX_WAITING_ROWS</code> in <code>main.c</code>: a row takes about 26 bytes, plus some for the queue.</p>
+</details><details>
+<summary>The files are gone after a restart</summary><p><code>KeepFiles</code> is <code>no</code>: the app deletes its files each time it stops.</p>
+</details><details>
+<summary>There is only ever one file</summary><p><code>MaxFileKB</code> is as large as <code>MaxTotalKB</code>, or larger. Then each full file is deleted as soon as the next one starts. Make <code>MaxTotalKB</code> at least a few times <code>MaxFileKB</code>.</p>
+</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+<p>The disk also holds something you didn&#39;t write: the camera&#39;s recordings. <a href="../03-recordings/">Lesson 3</a> finds them, and saves a clip.</p>
+
+      <nav class="pager" aria-label="Lesson navigation">
+        <a class="prev" href="../01-write-files/"><small>Previous</small>Write files to the SD card or network share</a>
+        <a class="next" href="../03-recordings/"><small>Next</small>Find and export recordings</a>
+      </nav>
+    </article>
+  </main>
+  <footer>
+    <div class="footer-links">
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/issues" target="_blank" rel="noopener">Report an issue</a>
+      <a href="/about/">About &amp; contact</a>
+      <a href="https://axis.mohome.net/">All projects</a>
+      <a href="https://github.com/sponsors/Mo3he" target="_blank" rel="noopener">Sponsor</a>
+      <a href="https://buymeacoffee.com/mo3he" target="_blank" rel="noopener">Buy Me a Coffee</a>
+    </div>
+    <p>&copy; Weston Blieden &middot; BSD 3-Clause</p>
+    <p class="fine">Independent, community-developed tutorials. Not an official Axis product and not affiliated with, endorsed by, or supported by Axis Communications AB.</p>
+  </footer>
+  <script src="../assets/tutorial.js?v=db54ca3d60"></script>
+</body>
+</html>
