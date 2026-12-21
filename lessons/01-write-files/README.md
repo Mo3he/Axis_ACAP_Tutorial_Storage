@@ -120,10 +120,21 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" \
 The log on our camera, which had `WriteEverySeconds` set to `1`:
 
 ```text
-@LOG_UNMOUNT@
+sto_files[473772]: Wrote line 1 of load.csv
+sto_files[473772]: SD_DISK: available=yes writable=no full=no exiting=yes
+sto_files[473772]: Released SD_DISK
+sto_files[473772]: SD_DISK: available=no writable=no full=no exiting=no
+sto_files[473772]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_files[473772]: Our folder is /var/spool/storage/areas/SD_DISK/sto_files; load.csv has 1 lines
+sto_files[473772]: Wrote line 2 of load.csv
+sto_files[473772]: Wrote line 3 of load.csv
 ```
 
-@TXT_UNMOUNT@
+Read the four statuses from left to right:
+
+- **`writable=no` and `exiting=yes`**: the camera is about to unmount the disk, and waits for the apps to let go. The app stops writing and releases the disk.
+- **`available=no`**: the disk is gone.
+- **`available=yes writable=yes`**: it's back. The app sets it up again, finds the line from before, and goes on.
 
 ## How the code works
 

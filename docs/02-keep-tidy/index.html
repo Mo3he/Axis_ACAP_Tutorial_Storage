@@ -163,9 +163,38 @@ cam.sh set sto_tidy MaxTotalKB 2</code></pre></div>
   --data-urlencode root.sto_tidy.MaxFileKB=1 \
   --data-urlencode root.sto_tidy.MaxTotalKB=2</code></pre></div>
 </div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
-<p>The app logs this:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_ROTATE@</code></pre></div>
-<p>@TXT_ROTATE@</p>
+<p>This is the log of the app when it starts with these small settings:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_tidy[426646]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=5 MaxFileKB=1 MaxTotalKB=2 MinFreeMB=100
+sto_tidy[426646]: The camera has a disk called SD_DISK
+sto_tidy[426646]: The camera has a disk called NetworkShare
+sto_tidy[426646]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_tidy[426646]: Our folder is /var/spool/storage/areas/SD_DISK/sto_tidy; it has 0 of our files
+sto_tidy[426646]: New file load-20261221-225819.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 130 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 260 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 390 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 520 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 650 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 780 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 910 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 1040 bytes
+sto_tidy[426646]: New file load-20261221-225859.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 130 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 260 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 390 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 520 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 650 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 780 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 910 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 1040 bytes
+sto_tidy[426646]: Deleted load-20261221-225819.csv
+sto_tidy[426646]: New file load-20261221-225939.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225939.csv, now 130 bytes</code></pre></div>
+<ul>
+<li><strong><code>Wrote&nbsp;5&nbsp;rows</code></strong>: five rows waited in memory, and went to the disk together. A row is 26 bytes, so five are 130.</li>
+<li><strong><code>now&nbsp;1040&nbsp;bytes</code></strong>: that is more than 1 kB, 1024 bytes. The next write starts a <strong>new file</strong>.</li>
+<li><strong><code>Deleted</code></strong>: two files of 1040 bytes are more than 2 kB, so the oldest one goes.</li>
+</ul>
 <h2 id="make-it-wait-on-purpose"><a class="anchor" href="#make-it-wait-on-purpose" aria-hidden="true">#</a>Make it wait on purpose</h2>
 <p>You don&#39;t have to fill a disk to see what happens on a full one. Ask for more free space than there is: set <code>MinFreeMB</code> to <code>100000000</code>, wait a little, and set it back to <code>100</code>.</p>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_tidy MinFreeMB 100000000
@@ -176,12 +205,25 @@ cam.sh set sto_tidy MinFreeMB 100</code></pre></div>
 sleep 10
 curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode root.sto_tidy.MinFreeMB=100</code></pre></div>
-</div></div><p>On our camera, with a write every 2 seconds:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_MINFREE@</code></pre></div>
-<p>@TXT_MINFREE@</p>
+</div></div><p>On our camera, with a row every second and a write every 2 seconds (<code>MinFreeMB</code> was <code>0</code> before, and is again after):</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=100000000
+sto_tidy[481838]: Keeping rows in memory: less than MinFreeMB is free
+sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=0
+sto_tidy[481838]: New file load-20261221-230422.csv
+sto_tidy[481838]: Wrote 14 rows to load-20261221-230422.csv, now 364 bytes</code></pre></div>
+<p>For a while nothing is written, and the app says why, once. Then all 14 rows that waited are written together.</p>
 <p>The same happens when you unmount the SD card, as in lesson 1. Our camera&#39;s log around an unmount:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_UNMOUNT@</code></pre></div>
-<p>@TXT_UNMOUNT@</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_tidy[482694]: New file load-20261221-230429.csv
+sto_tidy[482694]: Wrote 2 rows to load-20261221-230429.csv, now 52 bytes
+sto_tidy[482694]: SD_DISK: available=yes writable=no full=no exiting=yes
+sto_tidy[482694]: Released SD_DISK
+sto_tidy[482694]: SD_DISK: available=no writable=no full=no exiting=no
+sto_tidy[482694]: Keeping rows in memory: the disk is not there
+sto_tidy[482694]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_tidy[482694]: Our folder is /var/spool/storage/areas/SD_DISK/sto_tidy; it has 1 of our files
+sto_tidy[482694]: Wrote 14 rows to load-20261221-230429.csv, now 416 bytes
+sto_tidy[482694]: Wrote 2 rows to load-20261221-230429.csv, now 468 bytes</code></pre></div>
+<p>The app goes on with the same file, and the 14 rows it made while the card was away are in it.</p>
 <h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
 <p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/02-keep-tidy/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. The disk part, <code>on_disk_status()</code>, <code>set_up_disk()</code> and <code>release_disk()</code>, is the same as in lesson 1. Four parts are new.</p>
 <h3 id="1-collect-in-memory"><a class="anchor" href="#1-collect-in-memory" aria-hidden="true">#</a>1. Collect in memory</h3>

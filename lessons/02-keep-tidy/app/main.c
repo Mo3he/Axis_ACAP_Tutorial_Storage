@@ -186,9 +186,9 @@ static gint64 append(const char* path, const GString* text) {
         return -1;
     }
     GStatBuf before = {0};
-    gboolean ok     = fstat(fileno(file), &before) == 0;
-    ok              = ok && fwrite(text->str, 1, text->len, file) == text->len && fflush(file) == 0 &&
-         fsync(fileno(file)) == 0;
+    gboolean ok     = fstat(fileno(file), &before) == 0 &&
+                  fwrite(text->str, 1, text->len, file) == text->len && fflush(file) == 0 &&
+                  fsync(fileno(file)) == 0;
     if (!ok) {
         syslog(LOG_ERR, "Could not write to %s: %s", path, g_strerror(errno));
         if (ftruncate(fileno(file), before.st_size) != 0) {

@@ -84,10 +84,15 @@ curl -s --anyauth -u "$CAM_USER:$CAM_PASS" \
 
 ## What you should see
 
-The app logs this:
+On our camera, with `CheckEverySeconds` set to `5`:
 
 ```text
-@LOG_LIST@
+sto_recordings[217244]: Settings: Disk=SD_DISK CheckEverySeconds=5
+sto_recordings[217244]: Newest recording: 9b5e134bb7a2423e09767408e19affcb:20261221131426831960, continuous, from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z (completed)
+sto_recordings[217244]: The camera has a disk called SD_DISK
+sto_recordings[217244]: The camera has a disk called NetworkShare
+sto_recordings[217244]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_recordings[217244]: Our folder is /var/spool/storage/areas/SD_DISK/sto_recordings
 ```
 
 The first word after `Newest recording` is its **ID**. It looks different on other AXIS OS versions, so an app should never take it apart. Then come the type of recording, when it started and stopped, in UTC, and `completed`: it's finished. A recording that still runs ends in `now (recording)`.
@@ -109,11 +114,16 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
+With `ClipSeconds` set to `5`, our camera's log goes on like this:
+
 ```text
-@LOG_EXPORT@
+sto_recordings[217244]: Exporting 9b5e134bb7a2423e09767408e19affcb:20261221131426831960 from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z, about ? kB
+sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/clip.mkv, 2518234 bytes
 ```
 
-@TXT_EXPORT@
+- **`Exporting`** shows what the camera will really give. We asked for the last 5 seconds, from 13:14:27, but the clip starts a little earlier, at 13:14:26.8. Video can only start at a **key frame**, a complete picture, so the camera goes back to the last one before the time you ask for.
+- **`about ? kB`**: some AXIS OS versions estimate the size of the clip here. This one doesn't.
+- **`Saved`**: the clip is complete, and it is on the disk.
 
 Set `Export` to `no` and to `yes` again for the next clip. It replaces the last one.
 

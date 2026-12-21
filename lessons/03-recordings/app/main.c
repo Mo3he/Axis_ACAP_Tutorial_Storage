@@ -96,8 +96,8 @@ static gchar* get_vapix_credentials(void) {
     GVariant* result = g_dbus_connection_call_sync(
         bus, "com.axis.HTTPConf1", "/com/axis/HTTPConf1/VAPIXServiceAccounts1",
         "com.axis.HTTPConf1.VAPIXServiceAccounts1", "GetCredentials",
-        g_variant_new("(s)", VAPIX_ACCOUNT), G_VARIANT_TYPE("(s)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL,
-        &error);
+        g_variant_new("(s)", VAPIX_ACCOUNT), G_VARIANT_TYPE("(s)"), G_DBUS_CALL_FLAGS_NONE, -1,
+        NULL, &error);
     g_object_unref(bus);
     if (!result) {
         // Fatal: the app exits, and the camera restarts it (runMode respawn).

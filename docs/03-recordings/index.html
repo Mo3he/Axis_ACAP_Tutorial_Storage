@@ -157,15 +157,26 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_recordings</code></pre></div>
 </div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
-<p>The app logs this:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_LIST@</code></pre></div>
+<p>On our camera, with <code>CheckEverySeconds</code> set to <code>5</code>:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_recordings[217244]: Settings: Disk=SD_DISK CheckEverySeconds=5
+sto_recordings[217244]: Newest recording: 9b5e134bb7a2423e09767408e19affcb:20261221131426831960, continuous, from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z (completed)
+sto_recordings[217244]: The camera has a disk called SD_DISK
+sto_recordings[217244]: The camera has a disk called NetworkShare
+sto_recordings[217244]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_recordings[217244]: Our folder is /var/spool/storage/areas/SD_DISK/sto_recordings</code></pre></div>
 <p>The first word after <code>Newest&nbsp;recording</code> is its <strong>ID</strong>. It looks different on other AXIS OS versions, so an app should never take it apart. Then come the type of recording, when it started and stopped, in UTC, and <code>completed</code>: it&#39;s finished. A recording that still runs ends in <code>now&nbsp;(recording)</code>.</p>
 <p>Now ask for a clip:</p>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_recordings Export yes</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode root.sto_recordings.Export=yes</code></pre></div>
-</div></div><div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_EXPORT@</code></pre></div>
-<p>@TXT_EXPORT@</p>
+</div></div><p>With <code>ClipSeconds</code> set to <code>5</code>, our camera&#39;s log goes on like this:</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_recordings[217244]: Exporting 9b5e134bb7a2423e09767408e19affcb:20261221131426831960 from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z, about ? kB
+sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/clip.mkv, 2518234 bytes</code></pre></div>
+<ul>
+<li><strong><code>Exporting</code></strong> shows what the camera will really give. We asked for the last 5 seconds, from 13:14:27, but the clip starts a little earlier, at 13:14:26.8. Video can only start at a <strong>key frame</strong>, a complete picture, so the camera goes back to the last one before the time you ask for.</li>
+<li><strong><code>about&nbsp;?&nbsp;kB</code></strong>: some AXIS OS versions estimate the size of the clip here. This one doesn&#39;t.</li>
+<li><strong><code>Saved</code></strong>: the clip is complete, and it is on the disk.</li>
+</ul>
 <p>Set <code>Export</code> to <code>no</code> and to <code>yes</code> again for the next clip. It replaces the last one.</p>
 <h2 id="watch-the-clip"><a class="anchor" href="#watch-the-clip" aria-hidden="true">#</a>Watch the clip</h2>
 <p>The clip is on the camera&#39;s disk. To see the same video on your computer, make the same export yourself, with the values from the log line <code>Exporting</code>:</p>

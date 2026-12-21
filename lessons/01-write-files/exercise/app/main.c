@@ -345,7 +345,7 @@ int main(void) {
         g_autofree gchar* path = file_path(&app);
         if (g_remove(path) == 0) {
             syslog(LOG_INFO, "Deleted %s", FILE_NAME);
-        } else {
+        } else if (errno != ENOENT) {  // ENOENT: there is no file yet
             syslog(LOG_WARNING, "Could not delete %s: %s", FILE_NAME, g_strerror(errno));
         }
     }

@@ -87,13 +87,40 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 
 ## What you should see
 
-The app logs this:
+This is the log of the app when it starts with these small settings:
 
 ```text
-@LOG_ROTATE@
+sto_tidy[426646]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=5 MaxFileKB=1 MaxTotalKB=2 MinFreeMB=100
+sto_tidy[426646]: The camera has a disk called SD_DISK
+sto_tidy[426646]: The camera has a disk called NetworkShare
+sto_tidy[426646]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_tidy[426646]: Our folder is /var/spool/storage/areas/SD_DISK/sto_tidy; it has 0 of our files
+sto_tidy[426646]: New file load-20261221-225819.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 130 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 260 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 390 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 520 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 650 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 780 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 910 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225819.csv, now 1040 bytes
+sto_tidy[426646]: New file load-20261221-225859.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 130 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 260 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 390 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 520 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 650 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 780 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 910 bytes
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225859.csv, now 1040 bytes
+sto_tidy[426646]: Deleted load-20261221-225819.csv
+sto_tidy[426646]: New file load-20261221-225939.csv
+sto_tidy[426646]: Wrote 5 rows to load-20261221-225939.csv, now 130 bytes
 ```
 
-@TXT_ROTATE@
+- **`Wrote 5 rows`**: five rows waited in memory, and went to the disk together. A row is 26 bytes, so five are 130.
+- **`now 1040 bytes`**: that is more than 1 kB, 1024 bytes. The next write starts a **new file**.
+- **`Deleted`**: two files of 1040 bytes are more than 2 kB, so the oldest one goes.
 
 ## Make it wait on purpose
 
@@ -119,21 +146,34 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
-On our camera, with a write every 2 seconds:
+On our camera, with a row every second and a write every 2 seconds (`MinFreeMB` was `0` before, and is again after):
 
 ```text
-@LOG_MINFREE@
+sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=100000000
+sto_tidy[481838]: Keeping rows in memory: less than MinFreeMB is free
+sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=0
+sto_tidy[481838]: New file load-20261221-230422.csv
+sto_tidy[481838]: Wrote 14 rows to load-20261221-230422.csv, now 364 bytes
 ```
 
-@TXT_MINFREE@
+For a while nothing is written, and the app says why, once. Then all 14 rows that waited are written together.
 
 The same happens when you unmount the SD card, as in lesson 1. Our camera's log around an unmount:
 
 ```text
-@LOG_UNMOUNT@
+sto_tidy[482694]: New file load-20261221-230429.csv
+sto_tidy[482694]: Wrote 2 rows to load-20261221-230429.csv, now 52 bytes
+sto_tidy[482694]: SD_DISK: available=yes writable=no full=no exiting=yes
+sto_tidy[482694]: Released SD_DISK
+sto_tidy[482694]: SD_DISK: available=no writable=no full=no exiting=no
+sto_tidy[482694]: Keeping rows in memory: the disk is not there
+sto_tidy[482694]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_tidy[482694]: Our folder is /var/spool/storage/areas/SD_DISK/sto_tidy; it has 1 of our files
+sto_tidy[482694]: Wrote 14 rows to load-20261221-230429.csv, now 416 bytes
+sto_tidy[482694]: Wrote 2 rows to load-20261221-230429.csv, now 468 bytes
 ```
 
-@TXT_UNMOUNT@
+The app goes on with the same file, and the 14 rows it made while the card was away are in it.
 
 ## How the code works
 

@@ -191,8 +191,20 @@ sto_files[465582]: Wrote line 6 of load.csv</code></pre></div>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/disks/mount.cgi?action=mount&amp;diskid=SD_DISK&quot;</code></pre></div>
 <p>The log on our camera, which had <code>WriteEverySeconds</code> set to <code>1</code>:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>@LOG_UNMOUNT@</code></pre></div>
-<p>@TXT_UNMOUNT@</p>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_files[473772]: Wrote line 1 of load.csv
+sto_files[473772]: SD_DISK: available=yes writable=no full=no exiting=yes
+sto_files[473772]: Released SD_DISK
+sto_files[473772]: SD_DISK: available=no writable=no full=no exiting=no
+sto_files[473772]: SD_DISK: available=yes writable=yes full=no exiting=no
+sto_files[473772]: Our folder is /var/spool/storage/areas/SD_DISK/sto_files; load.csv has 1 lines
+sto_files[473772]: Wrote line 2 of load.csv
+sto_files[473772]: Wrote line 3 of load.csv</code></pre></div>
+<p>Read the four statuses from left to right:</p>
+<ul>
+<li><strong><code>writable=no</code> and <code>exiting=yes</code></strong>: the camera is about to unmount the disk, and waits for the apps to let go. The app stops writing and releases the disk.</li>
+<li><strong><code>available=no</code></strong>: the disk is gone.</li>
+<li><strong><code>available=yes writable=yes</code></strong>: it&#39;s back. The app sets it up again, finds the line from before, and goes on.</li>
+</ul>
 <h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
 <p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/01-write-files/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. It has five parts.</p>
 <h3 id="1-ask-for-access-to-the-disks"><a class="anchor" href="#1-ask-for-access-to-the-disks" aria-hidden="true">#</a>1. Ask for access to the disks</h3>
