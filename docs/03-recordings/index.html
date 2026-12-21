@@ -178,6 +178,8 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 <li><strong><code>Saved</code></strong>: the clip is complete, and it is on the disk.</li>
 </ul>
 <p>Set <code>Export</code> to <code>no</code> and to <code>yes</code> again for the next clip. It replaces the last one.</p>
+<div class="callout note"><strong>Note</strong><p>Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. If no <code>Exporting</code> line shows up at once, wait a little.</p>
+</div>
 <h2 id="watch-the-clip"><a class="anchor" href="#watch-the-clip" aria-hidden="true">#</a>Watch the clip</h2>
 <p>The clip is on the camera&#39;s disk. To see the same video on your computer, make the same export yourself, with the values from the log line <code>Exporting</code>:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get -o clip.mkv \

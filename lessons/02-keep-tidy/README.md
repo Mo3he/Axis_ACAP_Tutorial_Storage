@@ -85,6 +85,9 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
+> [!NOTE]
+> Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. A new `Settings:` line in the log shows that the app has the new values.
+
 ## What you should see
 
 This is the log of the app when it starts with these small settings:

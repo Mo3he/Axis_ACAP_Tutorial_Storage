@@ -127,6 +127,9 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 
 Set `Export` to `no` and to `yes` again for the next clip. It replaces the last one.
 
+> [!NOTE]
+> Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. If no `Exporting` line shows up at once, wait a little.
+
 ## Watch the clip
 
 The clip is on the camera's disk. To see the same video on your computer, make the same export yourself, with the values from the log line `Exporting`:

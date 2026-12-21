@@ -162,7 +162,9 @@ cam.sh set sto_tidy MaxTotalKB 2</code></pre></div>
   --data-urlencode root.sto_tidy.WriteEverySeconds=5 \
   --data-urlencode root.sto_tidy.MaxFileKB=1 \
   --data-urlencode root.sto_tidy.MaxTotalKB=2</code></pre></div>
-</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+</div></div><div class="callout note"><strong>Note</strong><p>Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. A new <code>Settings:</code> line in the log shows that the app has the new values.</p>
+</div>
+<h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>This is the log of the app when it starts with these small settings:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_tidy[426646]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=5 MaxFileKB=1 MaxTotalKB=2 MinFreeMB=100
 sto_tidy[426646]: The camera has a disk called SD_DISK
