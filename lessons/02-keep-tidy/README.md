@@ -283,6 +283,9 @@ The app deletes the wrong files. Here are its settings and its log:
 <paste the log lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude's change built and worked without a fix from us. It takes a file's age from its last write (`st_mtime`), not from the time in its name, and it added `MaxDays` to the `Settings:` line in the log. To see it without waiting for days, we built the app once more with a "day" of one minute and small files. With `MaxDays` set to 1, our camera deleted each file a little more than a minute after its last row, and never the one the app was writing to. With 0, it deleted nothing. A new `MaxDays` works from the next write, not at once.
+
 ## If something goes wrong
 
 <details>
