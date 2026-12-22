@@ -314,6 +314,9 @@ The app doesn't write to the SD card. Here is its log:
 <paste the log lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude's change built and worked the first time, and we had nothing to fix. After each setup, also when the card was mounted again, our camera logged `Free space on the disk: 226760 MB`, right after the line `Our folder is ...`. The code uses the folder from `ax_storage_get_path()` and `f_bavail`, and it multiplies in 64 bits: a 32-bit camera with a 32 GB card logged the right number too. When `statvfs()` fails, the app only logs a warning and goes on.
+
 ## If something goes wrong
 
 <details>
