@@ -286,6 +286,8 @@ if (size &gt;= app-&gt;max_file) {
 <p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>The app deletes the wrong files. Here are its settings and its log:
 &lt;paste the log lines&gt;</code></pre></div>
+<div class="callout note"><strong>Note</strong><p><strong>What we saw.</strong> Claude&#39;s change built and worked without a fix from us. It takes a file&#39;s age from its last write (<code>st_mtime</code>), not from the time in its name, and it added <code>MaxDays</code> to the <code>Settings:</code> line in the log. To see it without waiting for days, we built the app once more with a &quot;day&quot; of one minute and small files. With <code>MaxDays</code> set to 1, our camera deleted each file a little more than a minute after its last row, and never the one the app was writing to. With 0, it deleted nothing. A new <code>MaxDays</code> works from the next write, not at once.</p>
+</div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
 <summary><code>Keeping rows in memory: ...</code></summary><p>The rest of the line says why. The app looks again at every write, and tries a failed setup again after 30 seconds, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>

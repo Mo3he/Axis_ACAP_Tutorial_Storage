@@ -238,6 +238,8 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 <p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>The export doesn&#39;t work. Here is the app&#39;s log:
 &lt;paste the log lines&gt;</code></pre></div>
+<div class="callout note"><strong>Note</strong><p><strong>What we saw.</strong> Claude&#39;s change built and worked without a fix from us. At start, our camera logged one line <code>Newest&nbsp;recording:&nbsp;...</code> and four lines <code>Older&nbsp;recording:&nbsp;...</code>. The next checks, which ask for one recording only, didn&#39;t repeat them, and the export still worked. The app asks for five until it gets its first answer, so when the first request fails, the list comes a little later instead of never. No new recording was made while we watched, so we didn&#39;t see the line for a new newest one.</p>
+</div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
 <summary><code>No recordings on SD_DISK</code></summary><p>The disk is empty, or the recordings are on another one. Leave <code>diskid</code> out, as in <em>Is there a recording?</em>, and look at the <code>diskid</code> in the answer.</p>

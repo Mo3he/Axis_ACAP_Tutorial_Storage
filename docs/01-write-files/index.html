@@ -300,6 +300,8 @@ if (app.setting_up || app.releasing) {
 <p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>The app doesn&#39;t write to the SD card. Here is its log:
 &lt;paste the log lines&gt;</code></pre></div>
+<div class="callout note"><strong>Note</strong><p><strong>What we saw.</strong> Claude&#39;s change built and worked the first time, and we had nothing to fix. After each setup, also when the card was mounted again, our camera logged <code>Free space on the disk: 226760 MB</code>, right after the line <code>Our&nbsp;folder&nbsp;is&nbsp;...</code>. The code uses the folder from <code>ax_storage_get_path()</code> and <code>f_bavail</code>, and it multiplies in 64 bits: a 32-bit camera with a 32 GB card logged the right number too. When <code>statvfs()</code> fails, the app only logs a warning and goes on.</p>
+</div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
 <summary><code>SD_DISK: available=no</code></summary><p>No card, or it isn&#39;t mounted. Look at the disk&#39;s <code>status</code> with <code>disks/list.cgi?diskid=all</code>, as on this track&#39;s start page. <code>connected</code> means there is a card but it isn&#39;t mounted: mount it as in <em>Take the disk away</em>. The app waits, and goes on by itself when the disk is ready.</p>
