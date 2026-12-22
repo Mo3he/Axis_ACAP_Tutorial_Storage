@@ -241,6 +241,9 @@ The export doesn't work. Here is the app's log:
 <paste the log lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude's change built and worked without a fix from us. At start, our camera logged one line `Newest recording: ...` and four lines `Older recording: ...`. The next checks, which ask for one recording only, didn't repeat them, and the export still worked. The app asks for five until it gets its first answer, so when the first request fails, the list comes a little later instead of never. No new recording was made while we watched, so we didn't see the line for a new newest one.
+
 ## If something goes wrong
 
 <details>
