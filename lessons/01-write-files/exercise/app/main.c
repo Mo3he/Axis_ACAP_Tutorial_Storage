@@ -26,6 +26,7 @@
 #define APP_NAME "sto_files"
 #define FILE_NAME "load.csv"
 #define RELEASE_TIMEOUT_SECONDS 5
+#define RETRY_SECONDS 30
 
 typedef struct {
     AXParameter* params;
@@ -40,6 +41,8 @@ typedef struct {
     gboolean exiting;       // about to be unmounted: stop using it now
     // Our use of the disk.
     gboolean setting_up;    // asked for a setup, no answer yet
+    gboolean releasing;     // asked for a release, no answer yet
+    guint retry_timer;      // 0 = no retry is planned
     AXStorage* storage;     // NULL = not set up
     gchar* folder;          // this app's own folder on the disk
     int lines;              // lines in the file
@@ -125,24 +128,30 @@ static gboolean on_write_timer(gpointer user_data) {
 
 // --- The disk: set it up, release it ---------------------------------------------
 
+// When the app stops, main() waits until the camera has answered everything.
+static void quit_when_done(App* app) {
+    if (app->stopping && !app->setting_up && !app->releasing) {
+        g_main_loop_quit(app->loop);
+    }
+}
+
 static void on_released(gpointer user_data, GError* error) {
-    App* app = user_data;
+    App* app       = user_data;
+    app->releasing = FALSE;
     if (error) {
         syslog(LOG_WARNING, "Could not release %s: %s", app->disk, error->message);
         g_error_free(error);
     } else {
         syslog(LOG_INFO, "Released %s", app->disk);
     }
-    if (app->stopping) {
-        g_main_loop_quit(app->loop);  // main() waits for this
-    }
+    quit_when_done(app);
 }
 
-// Tells the camera that we are done with the disk. Returns TRUE when
-// on_released() will be called.
-static gboolean release_disk(App* app) {
+// Tells the camera that we are done with the disk. The answer comes in
+// on_released().
+static void release_disk(App* app) {
     if (!app->storage) {
-        return FALSE;
+        return;
     }
     GError* error = NULL;
     // TODO 3: Release app->storage with ax_storage_release_async(): the callback is on_released,
@@ -153,9 +162,19 @@ static gboolean release_disk(App* app) {
                error ? error->message : "unknown error");
         g_clear_error(&error);
     }
-    app->storage = NULL;
+    app->releasing = ok;
+    app->storage   = NULL;
     g_clear_pointer(&app->folder, g_free);
-    return ok;
+}
+
+static gboolean check_disk(gpointer user_data);
+
+// Something went wrong with the disk: look again in a while. The camera only
+// calls us when the disk's status changes, and that may not happen.
+static void retry_later(App* app) {
+    if (!app->retry_timer) {
+        app->retry_timer = g_timeout_add_seconds(RETRY_SECONDS, check_disk, app);
+    }
 }
 
 static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
@@ -165,6 +184,8 @@ static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
         syslog(LOG_ERR, "Could not set up %s: %s", app->disk,
                error ? error->message : "unknown error");
         g_clear_error(&error);
+        retry_later(app);
+        quit_when_done(app);
         return;
     }
     app->storage = storage;
@@ -175,10 +196,11 @@ static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
                error ? error->message : "unknown error");
         g_clear_error(&error);
         release_disk(app);
+        retry_later(app);
         return;
     }
-    // The disk may have started to go away while the camera set it up.
-    if (app->exiting || !app->available) {
+    // The app may stop, or the disk go away, while the camera sets it up.
+    if (app->stopping || app->exiting || !app->available) {
         release_disk(app);
         return;
     }
@@ -193,6 +215,7 @@ static void set_up_disk(App* app) {
         syslog(LOG_ERR, "Could not start the setup of %s: %s", app->disk,
                error ? error->message : "unknown error");
         g_clear_error(&error);
+        retry_later(app);
         return;
     }
     app->setting_up = TRUE;
@@ -200,33 +223,41 @@ static void set_up_disk(App* app) {
 
 // --- The disk's status -------------------------------------------------------------
 
-static gboolean get_status(App* app, AXStorageStatusEventId event) {
+// Asks for one status. When that fails we know nothing: *known becomes FALSE.
+static gboolean get_status(App* app, AXStorageStatusEventId event, gboolean* known) {
     GError* error   = NULL;
     gboolean status = ax_storage_get_status(app->disk, event, &error);
     if (error) {
         syslog(LOG_WARNING, "Could not get a status of %s: %s", app->disk, error->message);
         g_error_free(error);
+        *known = FALSE;
         return FALSE;
     }
     return status;
 }
 
-// Called once after we subscribe, and each time something changes. It doesn't
-// say what changed, so ask for all four.
-static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
+// Looks at the disk, and sets it up or releases it.
+static gboolean check_disk(gpointer user_data) {
     App* app = user_data;
-    if (error) {
-        syslog(LOG_WARNING, "Status of %s: %s", disk, error->message);
-        g_error_free(error);
-        return;
+    if (app->retry_timer) {
+        g_source_remove(app->retry_timer);  // we look now
+        app->retry_timer = 0;
     }
-    gboolean available = get_status(app, AX_STORAGE_AVAILABLE_EVENT);
-    gboolean writable  = get_status(app, AX_STORAGE_WRITABLE_EVENT);
-    gboolean full      = get_status(app, AX_STORAGE_FULL_EVENT);
-    gboolean exiting   = get_status(app, AX_STORAGE_EXITING_EVENT);
+    if (app->stopping) {
+        return G_SOURCE_REMOVE;
+    }
+    gboolean known     = TRUE;
+    gboolean available = get_status(app, AX_STORAGE_AVAILABLE_EVENT, &known);
+    gboolean writable  = get_status(app, AX_STORAGE_WRITABLE_EVENT, &known);
+    gboolean full      = get_status(app, AX_STORAGE_FULL_EVENT, &known);
+    gboolean exiting   = get_status(app, AX_STORAGE_EXITING_EVENT, &known);
+    if (!known) {
+        available = FALSE;  // don't use a disk we know too little about
+        retry_later(app);
+    }
     if (!app->known || available != app->available || writable != app->writable ||
         full != app->full || exiting != app->exiting) {
-        syslog(LOG_INFO, "%s: available=%s writable=%s full=%s exiting=%s", disk,
+        syslog(LOG_INFO, "%s: available=%s writable=%s full=%s exiting=%s", app->disk,
                available ? "yes" : "no", writable ? "yes" : "no", full ? "yes" : "no",
                exiting ? "yes" : "no");
     }
@@ -238,6 +269,17 @@ static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
 
     // TODO 5: Decide: release the disk when it is exiting or not available. Otherwise set it up
     //    when it is writable and not full, and we don't have it yet and are not waiting for it.
+    return G_SOURCE_REMOVE;
+}
+
+// Called once after we subscribe, and each time something changes. It doesn't
+// say what changed, so check_disk() asks for all four.
+static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
+    if (error) {
+        syslog(LOG_WARNING, "Status of %s: %s", disk, error->message);
+        g_error_free(error);
+    }
+    check_disk(user_data);
 }
 
 // Logs every disk the camera knows, and subscribes to ours.
@@ -336,8 +378,8 @@ int main(void) {
     g_unix_signal_add(SIGINT, on_signal, app.loop);
     g_main_loop_run(app.loop);
 
-    // Stop writing, tidy up, and give the disk back. The release answers later,
-    // so run the main loop once more until it has.
+    // Stop writing, tidy up, and give the disk back. The camera answers later, so
+    // run the main loop once more until it has.
     app.stopping = TRUE;
     g_source_remove(app.write_timer);
     g_autofree gchar* keep = get_param(&app, "KeepFiles");
@@ -349,7 +391,8 @@ int main(void) {
             syslog(LOG_WARNING, "Could not delete %s: %s", FILE_NAME, g_strerror(errno));
         }
     }
-    if (release_disk(&app)) {
+    release_disk(&app);
+    if (app.setting_up || app.releasing) {
         g_timeout_add_seconds(RELEASE_TIMEOUT_SECONDS, on_release_timeout, &app);
         g_main_loop_run(app.loop);
     }

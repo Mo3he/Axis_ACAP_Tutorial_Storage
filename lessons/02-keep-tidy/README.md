@@ -17,7 +17,7 @@ code: yes
 
 ## The idea
 
-Lesson 1's app adds to one file forever. After a few years, or a few hours with a value every millisecond, that file fills the disk. The camera needs the same disk for its recordings, so an app must decide how much space it takes, and stay under that.
+Lesson 1's app adds to one file forever. With a line every 10 seconds that is little, about 80 MB a year. But an app that writes such a line every millisecond adds more than 90 MB an hour, and fills a 32 GB card in two weeks. The camera needs the same disk for its recordings, so an app must decide how much space it takes, and stay under that.
 
 It also loses lines: while the disk is away, nothing is written. This app separates the two jobs. One timer **collects**: it puts a row in a queue in memory. Another one **writes**: it adds all rows that wait to a file, if the disk is ready. If it isn't, the rows just keep waiting.
 
@@ -26,7 +26,7 @@ It also loses lines: while the disk is away, nothing is written. This app separa
 | `Disk` | `SD_DISK` | The disk to use. Read when the app starts. |
 | `SampleEverySeconds` | `10` | How often to make a row |
 | `WriteEverySeconds` | `60` | How often to write the rows that wait |
-| `MaxFileKB` | `64` | Start a new file when this one is so big |
+| `MaxFileKB` | `64` | Start a new file when this one is so big. At most half of `MaxTotalKB`: the app lowers it if it's more. |
 | `MaxTotalKB` | `1024` | All files of the app together. Above this, the oldest are deleted. |
 | `MinFreeMB` | `100` | Don't write when the disk has less free space than this |
 | `KeepFiles` | `yes` | `no` deletes the app's files when it stops |
@@ -86,7 +86,7 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 <!-- /tabs -->
 
 > [!NOTE]
-> Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. A new `Settings:` line in the log shows that the app has the new values.
+> Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. A new `Settings:` line in the log shows that the app has it. If none comes, restart the app: it reads all settings when it starts.
 
 ## What you should see
 
@@ -180,7 +180,7 @@ The app goes on with the same file, and the 14 rows it made while the card was a
 
 ## How the code works
 
-The app is [`app/main.c`](app/main.c). It is C. The disk part, `on_disk_status()`, `set_up_disk()` and `release_disk()`, is the same as in lesson 1. Four parts are new.
+The app is [`app/main.c`](app/main.c). It is C. The disk part, from `on_released()` to `watch_disk()`, is the same as in lesson 1. Four parts are new.
 
 ### 1. Collect in memory
 
@@ -222,25 +222,30 @@ if ((gint64)info.f_bavail * (gint64)info.f_frsize < app->min_free) {
 `append()` writes the text as in lesson 1. When that fails halfway, half a row may be in the file. So it remembers the size from before, and cuts the file back:
 
 ```c
-if (ftruncate(fileno(file), before.st_size) != 0) {
+if (truncate(path, before.st_size) != 0) {
 ```
+
+It closes the file first: `fclose()` may still write what is left in the buffer, and that would put half a row back. And if the app can't find out the size from before, it doesn't write at all.
 
 The rows leave the queue only after the write went well. If it didn't, they are written next time.
 
 ### 4. Rotate
 
 ```c
+delete_oldest(app);
 if (size >= app->max_file) {
     g_clear_pointer(&app->file, g_free);  // the next write starts a new one
 }
-delete_oldest(app);
 ```
 
 A new file gets the time in its name, such as `load-20261221-224935.csv`. With the year first, sorting by name is sorting by age. The time is UTC: local time jumps back an hour in autumn, and then a newer file would sort before an older one.
 
-`delete_oldest()` adds up the sizes of the app's files, and deletes from the oldest on until they fit. It never deletes the newest, the one the app writes to. `list_our_files()` only finds names that start with `load-` and end in `.csv`, so a file you put there yourself is safe.
+`delete_oldest()` adds up the sizes of the app's files, and deletes from the oldest on until they fit. It never deletes the file the app just wrote to. `list_our_files()` only finds normal files with exactly such a name: `load-`, eight digits, `-`, six digits, `.csv`. So a file you put there yourself, such as `load-notes.csv`, is safe.
 
-The total can go over `MaxTotalKB` for a moment, by one write: the app checks after writing.
+The total can go over `MaxTotalKB` for a moment, by one write: the app checks after writing. Make `MaxTotalKB` much larger than what one write adds.
+
+> [!NOTE]
+> The names are only as good as the camera's clock. When someone sets it back, new files sort before older ones, and the app deletes in the wrong order until the old names are gone. It still stays within `MaxTotalKB`, and never deletes the file it is writing to. Let the camera get its time from a time server (NTP), so this stays rare.
 
 ## Try it yourself
 
@@ -268,7 +273,7 @@ In lessons/02-keep-tidy, add a setting MaxDays (default 30, 0 = off) and delete 
 **Check its work** before you keep it:
 
 - `MaxDays` is in `manifest.json`, is read in `apply_settings()`, and is in the list of settings the app watches.
-- It deletes through `list_our_files()`, so it can't touch other files, and it never deletes the newest one.
+- It deletes through `list_our_files()`, so it can't touch other files, and it never deletes `app->file`, the one the app writes to.
 - `0` turns it off, and doesn't delete everything.
 
 **When it goes wrong**, paste the exact lines, not a description of them:
@@ -283,7 +288,7 @@ The app deletes the wrong files. Here are its settings and its log:
 <details>
 <summary><code>Keeping rows in memory: ...</code></summary>
 
-The rest of the line says why. The app tries again at every write, so it goes on by itself. If it says `less than MinFreeMB is free`, compare `MinFreeMB` with the disk's `freesize`, in kB, in the answer of `disks/list.cgi?diskid=all`.
+The rest of the line says why. The app looks again at every write, and tries a failed setup again after 30 seconds, so it goes on by itself. If it says `less than MinFreeMB is free`, compare `MinFreeMB` with the disk's `freesize`, in kB, in the answer of `disks/list.cgi?diskid=all`.
 
 </details>
 
@@ -302,9 +307,9 @@ The disk was away for longer than 1000 rows. Make a row less often, or raise `MA
 </details>
 
 <details>
-<summary>There is only ever one file</summary>
+<summary><code>MaxFileKB</code> is lower in the log than in the settings</summary>
 
-`MaxFileKB` is as large as `MaxTotalKB`, or larger. Then each full file is deleted as soon as the next one starts. Make `MaxTotalKB` at least a few times `MaxFileKB`.
+It was more than half of `MaxTotalKB`. Then two files don't fit, and there would never be an old one to delete, so the app uses half. Make `MaxTotalKB` at least a few times `MaxFileKB`.
 
 </details>
 

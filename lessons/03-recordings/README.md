@@ -33,7 +33,7 @@ An app can't use your login for this. The camera makes it a **service account** 
 | --- | --- | --- |
 | `Disk` | `SD_DISK` | The disk with the recordings, and for the clip. Read when the app starts. |
 | `CheckEverySeconds` | `60` | How often to look at the list |
-| `Export` | `no` | Changing it to `yes` exports the end of the newest finished recording |
+| `Export` | `no` | Changing it to `yes` exports the end of the newest finished recording, once |
 | `ClipSeconds` | `10` | How much of it |
 | `KeepFiles` | `yes` | `no` deletes `clip.mkv` when the app stops |
 
@@ -44,7 +44,7 @@ An app can't use your login for this. The camera makes it a **service account** 
 
 ## Is there a recording?
 
-This asks for the newest one, with the same request the app makes:
+This asks for the newest one. The app makes the same request, but only for its own disk, with `diskid=SD_DISK`:
 
 ```sh
 curl -s --anyauth -u "$CAM_USER:$CAM_PASS" \
@@ -125,10 +125,10 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 - **`about ? kB`**: some AXIS OS versions estimate the size of the clip here. This one doesn't.
 - **`Saved`**: the clip is complete, and it is on the disk.
 
-Set `Export` to `no` and to `yes` again for the next clip. It replaces the last one.
+Each change to `yes` makes one clip. Set `Export` to `no` and to `yes` again for the next one: it replaces the last. If `Export` is still `yes` when the app starts, that counts as a change too, so set it back to `no` when you have your clip.
 
 > [!NOTE]
-> Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. If no `Exporting` line shows up at once, wait a little.
+> Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If no `Exporting` line shows up, set `Export` to `no` and to `yes` again.
 
 ## Watch the clip
 
@@ -182,12 +182,20 @@ GMarkupParser parser = {.start_element = on_element};
 app->exporter = g_thread_new("export", export_thread, export);
 ```
 
-A clip can take a while, and the main loop must stay free: that's where the news comes in that the disk is exiting. So the export runs in a **thread**, next to the main loop. Two rules keep that safe:
+An export may take minutes, and the main loop can't wait for that: it's where the news comes in that the disk is exiting. So the export runs in a **thread**, next to the main loop. The list of recordings is a short answer, so the app does ask for that on the main loop, and gives up after 10 seconds. Two rules keep the thread safe:
 
 - The thread gets its own copy of everything it needs, in `Export`. It doesn't read the app's settings or paths while the main loop may be changing them.
 - The one thing they share is `cancel`, a number that both only touch with `g_atomic_int_get()` and `g_atomic_int_set()`, which are made for this.
 
-`release_disk()` starts with `stop_export()`: it sets `cancel`, and waits for the thread with `g_thread_join()`. libcurl calls `on_video()` for each piece of video, and that returns `0` when `cancel` is set, which makes libcurl stop. So the file is closed before the disk goes away.
+`release_disk()` starts with `stop_export()`: it sets `cancel`, and waits for the thread with `g_thread_join()`. The thread must notice that soon, also when the camera is slow and no video comes in. For this libcurl has a progress function:
+
+```c
+curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, on_progress)
+```
+
+It is off until `CURLOPT_NOPROGRESS` is set to `0`. Then libcurl calls it about once a second or more often, whether there is data or not. `on_progress()` returns `cancel`, and anything but `0` makes libcurl stop. So the file is closed before the disk goes away. The same happens when the disk becomes full or read-only.
+
+A clip that was stopped is still **wanted**: the app remembers that, and starts again when the disk is ready.
 
 ### 4. A file that is always complete
 
@@ -195,7 +203,7 @@ A clip can take a while, and the main loop must stay free: that's where the news
 g_autofree gchar* part = g_strconcat(export->path, ".part", NULL);
 ```
 
-The video goes into `clip.mkv.part`. Only when all of it is there, and it starts with the four bytes every Matroska file starts with, `g_rename()` gives it its real name. Whoever finds a `clip.mkv` can trust it. The check of the four bytes matters: when the camera refuses an export, it can answer with an XML message instead of a video.
+The video goes into `clip.mkv.part`. Only when all of it is there, and it starts with the four bytes every Matroska file starts with, `g_rename()` gives it its real name. Whoever finds a `clip.mkv` can trust it. If the app is killed halfway, the `.part` file stays behind, and the app deletes it the next time it sets up the disk. The check of the four bytes matters: when the camera refuses an export, it can answer with an XML message instead of a video.
 
 ## Try it yourself
 
@@ -252,7 +260,7 @@ The newest 20 recordings all still run, or there are none. Stop one, or wait unt
 <details>
 <summary><code>Could not get a VAPIX account</code></summary>
 
-The Axis device has no VAPIX service accounts: they came with AXIS OS 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under `resources.dbus.requiredMethods`.
+The Axis device has no VAPIX service accounts, or only an early version of them: they came with AXIS OS 11.6, and got their final form in 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under `resources.dbus.requiredMethods`.
 
 </details>
 
@@ -260,6 +268,20 @@ The Axis device has no VAPIX service accounts: they came with AXIS OS 11.9. Upda
 <summary><code>The camera can't export this recording: ...</code></summary>
 
 The rest of the line is the camera's answer, with an error code and a text. The recording may just have been deleted to make space, or it may be damaged.
+
+</details>
+
+<details>
+<summary><code>The export failed: ...</code></summary>
+
+The rest of the line says why. `the clip is too big` means more than 200 MB, the limit `MAX_CLIP_BYTES` in `main.c`: lower `ClipSeconds`. `No space left on device` means the disk is full. Other texts come from libcurl or the camera.
+
+</details>
+
+<details>
+<summary><code>Listing the recordings failed: the camera answered HTTP 400</code></summary>
+
+The camera doesn't accept the request. That happens when the disk in the setting `Disk` isn't there, such as `NetworkShare` when no network share is set up.
 
 </details>
 

@@ -54,7 +54,7 @@
 <li>How to keep collecting while the disk is full or away</li>
 </ul>
 <h2 id="the-idea"><a class="anchor" href="#the-idea" aria-hidden="true">#</a>The idea</h2>
-<p>Lesson 1&#39;s app adds to one file forever. After a few years, or a few hours with a value every millisecond, that file fills the disk. The camera needs the same disk for its recordings, so an app must decide how much space it takes, and stay under that.</p>
+<p>Lesson 1&#39;s app adds to one file forever. With a line every 10 seconds that is little, about 80 MB a year. But an app that writes such a line every millisecond adds more than 90 MB an hour, and fills a 32 GB card in two weeks. The camera needs the same disk for its recordings, so an app must decide how much space it takes, and stay under that.</p>
 <p>It also loses lines: while the disk is away, nothing is written. This app separates the two jobs. One timer <strong>collects</strong>: it puts a row in a queue in memory. Another one <strong>writes</strong>: it adds all rows that wait to a file, if the disk is ready. If it isn&#39;t, the rows just keep waiting.</p>
 <table>
 <thead>
@@ -82,7 +82,7 @@
 <tr>
 <td><code>MaxFileKB</code></td>
 <td><code>64</code></td>
-<td>Start a new file when this one is so big</td>
+<td>Start a new file when this one is so big. At most half of <code>MaxTotalKB</code>: the app lowers it if it&#39;s more.</td>
 </tr>
 <tr>
 <td><code>MaxTotalKB</code></td>
@@ -162,7 +162,7 @@ cam.sh set sto_tidy MaxTotalKB 2</code></pre></div>
   --data-urlencode root.sto_tidy.WriteEverySeconds=5 \
   --data-urlencode root.sto_tidy.MaxFileKB=1 \
   --data-urlencode root.sto_tidy.MaxTotalKB=2</code></pre></div>
-</div></div><div class="callout note"><strong>Note</strong><p>Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. A new <code>Settings:</code> line in the log shows that the app has the new values.</p>
+</div></div><div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. A new <code>Settings:</code> line in the log shows that the app has it. If none comes, restart the app: it reads all settings when it starts.</p>
 </div>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>This is the log of the app when it starts with these small settings:</p>
@@ -227,7 +227,7 @@ sto_tidy[482694]: Wrote 14 rows to load-20261221-230429.csv, now 416 bytes
 sto_tidy[482694]: Wrote 2 rows to load-20261221-230429.csv, now 468 bytes</code></pre></div>
 <p>The app goes on with the same file, and the 14 rows it made while the card was away are in it.</p>
 <h2 id="how-the-code-works"><a class="anchor" href="#how-the-code-works" aria-hidden="true">#</a>How the code works</h2>
-<p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/02-keep-tidy/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. The disk part, <code>on_disk_status()</code>, <code>set_up_disk()</code> and <code>release_disk()</code>, is the same as in lesson 1. Four parts are new.</p>
+<p>The app is <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/blob/main/lessons/02-keep-tidy/app/main.c" target="_blank" rel="noopener"><code>app/main.c</code></a>. It is C. The disk part, from <code>on_released()</code> to <code>watch_disk()</code>, is the same as in lesson 1. Four parts are new.</p>
 <h3 id="1-collect-in-memory"><a class="anchor" href="#1-collect-in-memory" aria-hidden="true">#</a>1. Collect in memory</h3>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>g_queue_push_tail(app-&gt;rows, g_strdup_printf(&quot;%s,%.2f\n&quot;, time, load));
 if (app-&gt;rows-&gt;length &gt; MAX_WAITING_ROWS) {
@@ -251,16 +251,19 @@ if ((gint64)info.f_bavail * (gint64)info.f_frsize &lt; app-&gt;min_free) {
 <p><code>write_rows()</code> logs the reason only when it changes. A disk that is away for a day would otherwise fill the log.</p>
 <h3 id="3-all-or-nothing"><a class="anchor" href="#3-all-or-nothing" aria-hidden="true">#</a>3. All or nothing</h3>
 <p><code>append()</code> writes the text as in lesson 1. When that fails halfway, half a row may be in the file. So it remembers the size from before, and cuts the file back:</p>
-<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (ftruncate(fileno(file), before.st_size) != 0) {</code></pre></div>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (truncate(path, before.st_size) != 0) {</code></pre></div>
+<p>It closes the file first: <code>fclose()</code> may still write what is left in the buffer, and that would put half a row back. And if the app can&#39;t find out the size from before, it doesn&#39;t write at all.</p>
 <p>The rows leave the queue only after the write went well. If it didn&#39;t, they are written next time.</p>
 <h3 id="4-rotate"><a class="anchor" href="#4-rotate" aria-hidden="true">#</a>4. Rotate</h3>
-<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (size &gt;= app-&gt;max_file) {
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>delete_oldest(app);
+if (size &gt;= app-&gt;max_file) {
     g_clear_pointer(&amp;app-&gt;file, g_free);  // the next write starts a new one
-}
-delete_oldest(app);</code></pre></div>
+}</code></pre></div>
 <p>A new file gets the time in its name, such as <code>load-20261221-224935.csv</code>. With the year first, sorting by name is sorting by age. The time is UTC: local time jumps back an hour in autumn, and then a newer file would sort before an older one.</p>
-<p><code>delete_oldest()</code> adds up the sizes of the app&#39;s files, and deletes from the oldest on until they fit. It never deletes the newest, the one the app writes to. <code>list_our_files()</code> only finds names that start with <code>load-</code> and end in <code>.csv</code>, so a file you put there yourself is safe.</p>
-<p>The total can go over <code>MaxTotalKB</code> for a moment, by one write: the app checks after writing.</p>
+<p><code>delete_oldest()</code> adds up the sizes of the app&#39;s files, and deletes from the oldest on until they fit. It never deletes the file the app just wrote to. <code>list_our_files()</code> only finds normal files with exactly such a name: <code>load-</code>, eight digits, <code>-</code>, six digits, <code>.csv</code>. So a file you put there yourself, such as <code>load-notes.csv</code>, is safe.</p>
+<p>The total can go over <code>MaxTotalKB</code> for a moment, by one write: the app checks after writing. Make <code>MaxTotalKB</code> much larger than what one write adds.</p>
+<div class="callout note"><strong>Note</strong><p>The names are only as good as the camera&#39;s clock. When someone sets it back, new files sort before older ones, and the app deletes in the wrong order until the old names are gone. It still stays within <code>MaxTotalKB</code>, and never deletes the file it is writing to. Let the camera get its time from a time server (NTP), so this stays rare.</p>
+</div>
 <h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
 <ol>
 <li><strong>Delete by age.</strong> Add a setting <code>MaxDays</code>, and delete files that are older, also when there is space left. The time is in the name, and <code>g_stat()</code> gives <code>st_mtime</code>.</li>
@@ -277,7 +280,7 @@ delete_oldest(app);</code></pre></div>
 <p><strong>Check its work</strong> before you keep it:</p>
 <ul>
 <li><code>MaxDays</code> is in <code>manifest.json</code>, is read in <code>apply_settings()</code>, and is in the list of settings the app watches.</li>
-<li>It deletes through <code>list_our_files()</code>, so it can&#39;t touch other files, and it never deletes the newest one.</li>
+<li>It deletes through <code>list_our_files()</code>, so it can&#39;t touch other files, and it never deletes <code>app-&gt;file</code>, the one the app writes to.</li>
 <li><code>0</code> turns it off, and doesn&#39;t delete everything.</li>
 </ul>
 <p><strong>When it goes wrong</strong>, paste the exact lines, not a description of them:</p>
@@ -285,13 +288,13 @@ delete_oldest(app);</code></pre></div>
 &lt;paste the log lines&gt;</code></pre></div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>Keeping rows in memory: ...</code></summary><p>The rest of the line says why. The app tries again at every write, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>
+<summary><code>Keeping rows in memory: ...</code></summary><p>The rest of the line says why. The app looks again at every write, and tries a failed setup again after 30 seconds, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>
 </details><details>
 <summary><code>... older rows were lost: too many waited</code></summary><p>The disk was away for longer than 1000 rows. Make a row less often, or raise <code>MAX_WAITING_ROWS</code> in <code>main.c</code>: a row takes about 26 bytes, plus some for the queue.</p>
 </details><details>
 <summary>The files are gone after a restart</summary><p><code>KeepFiles</code> is <code>no</code>: the app deletes its files each time it stops.</p>
 </details><details>
-<summary>There is only ever one file</summary><p><code>MaxFileKB</code> is as large as <code>MaxTotalKB</code>, or larger. Then each full file is deleted as soon as the next one starts. Make <code>MaxTotalKB</code> at least a few times <code>MaxFileKB</code>.</p>
+<summary><code>MaxFileKB</code> is lower in the log than in the settings</summary><p>It was more than half of <code>MaxTotalKB</code>. Then two files don&#39;t fit, and there would never be an old one to delete, so the app uses half. Make <code>MaxTotalKB</code> at least a few times <code>MaxFileKB</code>.</p>
 </details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>The disk also holds something you didn&#39;t write: the camera&#39;s recordings. <a href="../03-recordings/">Lesson 3</a> finds them, and saves a clip.</p>
 

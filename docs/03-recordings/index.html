@@ -81,7 +81,7 @@ record/export/exportrecording.cgi   give it to me as one file</code></pre></div>
 <tr>
 <td><code>Export</code></td>
 <td><code>no</code></td>
-<td>Changing it to <code>yes</code> exports the end of the newest finished recording</td>
+<td>Changing it to <code>yes</code> exports the end of the newest finished recording, once</td>
 </tr>
 <tr>
 <td><code>ClipSeconds</code></td>
@@ -137,7 +137,7 @@ record/export/exportrecording.cgi   give it to me as one file</code></pre></div>
 <div class="callout warning"><strong>Warning</strong><p>Recordings can show people. Follow the rules for recorded video that apply where you are, and delete the clip when you are done.</p>
 </div>
 <h2 id="is-there-a-recording"><a class="anchor" href="#is-there-a-recording" aria-hidden="true">#</a>Is there a recording?</h2>
-<p>This asks for the newest one, with the same request the app makes:</p>
+<p>This asks for the newest one. The app makes the same request, but only for its own disk, with <code>diskid=SD_DISK</code>:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/record/list.cgi?recordingid=all&amp;sortorder=descending&amp;maxnumberofresults=1&quot;</code></pre></div>
 <p>If the answer has no <code>&lt;recording&nbsp;...&gt;</code>, record something first: start a recording to the disk from the device&#39;s web page, and stop it after half a minute.</p>
@@ -177,8 +177,8 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 <li><strong><code>about&nbsp;?&nbsp;kB</code></strong>: some AXIS OS versions estimate the size of the clip here. This one doesn&#39;t.</li>
 <li><strong><code>Saved</code></strong>: the clip is complete, and it is on the disk.</li>
 </ul>
-<p>Set <code>Export</code> to <code>no</code> and to <code>yes</code> again for the next clip. It replaces the last one.</p>
-<div class="callout note"><strong>Note</strong><p>Right after the app starts, the first change of a setting can take up to a minute to reach it. After that, changes arrive within a few seconds. If no <code>Exporting</code> line shows up at once, wait a little.</p>
+<p>Each change to <code>yes</code> makes one clip. Set <code>Export</code> to <code>no</code> and to <code>yes</code> again for the next one: it replaces the last. If <code>Export</code> is still <code>yes</code> when the app starts, that counts as a change too, so set it back to <code>no</code> when you have your clip.</p>
+<div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If no <code>Exporting</code> line shows up, set <code>Export</code> to <code>no</code> and to <code>yes</code> again.</p>
 </div>
 <h2 id="watch-the-clip"><a class="anchor" href="#watch-the-clip" aria-hidden="true">#</a>Watch the clip</h2>
 <p>The clip is on the camera&#39;s disk. To see the same video on your computer, make the same export yourself, with the values from the log line <code>Exporting</code>:</p>
@@ -204,15 +204,18 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 <p><code>on_element()</code> puts the attributes of every <code>&lt;recording&gt;</code> in a <code>GHashTable</code>, a table from name to value. After that, <code>attribute(recording, &quot;starttime&quot;)</code> is all it takes. GMarkup reads simple XML only, not everything XML can do, but this is simple.</p>
 <h3 id="3-export-in-a-thread"><a class="anchor" href="#3-export-in-a-thread" aria-hidden="true">#</a>3. Export in a thread</h3>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>app-&gt;exporter = g_thread_new(&quot;export&quot;, export_thread, export);</code></pre></div>
-<p>A clip can take a while, and the main loop must stay free: that&#39;s where the news comes in that the disk is exiting. So the export runs in a <strong>thread</strong>, next to the main loop. Two rules keep that safe:</p>
+<p>An export may take minutes, and the main loop can&#39;t wait for that: it&#39;s where the news comes in that the disk is exiting. So the export runs in a <strong>thread</strong>, next to the main loop. The list of recordings is a short answer, so the app does ask for that on the main loop, and gives up after 10 seconds. Two rules keep the thread safe:</p>
 <ul>
 <li>The thread gets its own copy of everything it needs, in <code>Export</code>. It doesn&#39;t read the app&#39;s settings or paths while the main loop may be changing them.</li>
 <li>The one thing they share is <code>cancel</code>, a number that both only touch with <code>g_atomic_int_get()</code> and <code>g_atomic_int_set()</code>, which are made for this.</li>
 </ul>
-<p><code>release_disk()</code> starts with <code>stop_export()</code>: it sets <code>cancel</code>, and waits for the thread with <code>g_thread_join()</code>. libcurl calls <code>on_video()</code> for each piece of video, and that returns <code>0</code> when <code>cancel</code> is set, which makes libcurl stop. So the file is closed before the disk goes away.</p>
+<p><code>release_disk()</code> starts with <code>stop_export()</code>: it sets <code>cancel</code>, and waits for the thread with <code>g_thread_join()</code>. The thread must notice that soon, also when the camera is slow and no video comes in. For this libcurl has a progress function:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, on_progress)</code></pre></div>
+<p>It is off until <code>CURLOPT_NOPROGRESS</code> is set to <code>0</code>. Then libcurl calls it about once a second or more often, whether there is data or not. <code>on_progress()</code> returns <code>cancel</code>, and anything but <code>0</code> makes libcurl stop. So the file is closed before the disk goes away. The same happens when the disk becomes full or read-only.</p>
+<p>A clip that was stopped is still <strong>wanted</strong>: the app remembers that, and starts again when the disk is ready.</p>
 <h3 id="4-a-file-that-is-always-complete"><a class="anchor" href="#4-a-file-that-is-always-complete" aria-hidden="true">#</a>4. A file that is always complete</h3>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>g_autofree gchar* part = g_strconcat(export-&gt;path, &quot;.part&quot;, NULL);</code></pre></div>
-<p>The video goes into <code>clip.mkv.part</code>. Only when all of it is there, and it starts with the four bytes every Matroska file starts with, <code>g_rename()</code> gives it its real name. Whoever finds a <code>clip.mkv</code> can trust it. The check of the four bytes matters: when the camera refuses an export, it can answer with an XML message instead of a video.</p>
+<p>The video goes into <code>clip.mkv.part</code>. Only when all of it is there, and it starts with the four bytes every Matroska file starts with, <code>g_rename()</code> gives it its real name. Whoever finds a <code>clip.mkv</code> can trust it. If the app is killed halfway, the <code>.part</code> file stays behind, and the app deletes it the next time it sets up the disk. The check of the four bytes matters: when the camera refuses an export, it can answer with an XML message instead of a video.</p>
 <h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
 <ol>
 <li><strong>List more.</strong> Log the five newest recordings at start, not only the newest.</li>
@@ -241,9 +244,13 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 </details><details>
 <summary><code>No export: no finished recording on SD_DISK</code></summary><p>The newest 20 recordings all still run, or there are none. Stop one, or wait until it&#39;s finished.</p>
 </details><details>
-<summary><code>Could not get a VAPIX account</code></summary><p>The Axis device has no VAPIX service accounts: they came with AXIS OS 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under <code>resources.dbus.requiredMethods</code>.</p>
+<summary><code>Could not get a VAPIX account</code></summary><p>The Axis device has no VAPIX service accounts, or only an early version of them: they came with AXIS OS 11.6, and got their final form in 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under <code>resources.dbus.requiredMethods</code>.</p>
 </details><details>
 <summary><code>The camera can't export this recording: ...</code></summary><p>The rest of the line is the camera&#39;s answer, with an error code and a text. The recording may just have been deleted to make space, or it may be damaged.</p>
+</details><details>
+<summary><code>The export failed: ...</code></summary><p>The rest of the line says why. <code>the&nbsp;clip&nbsp;is&nbsp;too&nbsp;big</code> means more than 200 MB, the limit <code>MAX_CLIP_BYTES</code> in <code>main.c</code>: lower <code>ClipSeconds</code>. <code>No&nbsp;space&nbsp;left&nbsp;on&nbsp;device</code> means the disk is full. Other texts come from libcurl or the camera.</p>
+</details><details>
+<summary><code>Listing the recordings failed: the camera answered HTTP 400</code></summary><p>The camera doesn&#39;t accept the request. That happens when the disk in the setting <code>Disk</code> isn&#39;t there, such as <code>NetworkShare</code> when no network share is set up.</p>
 </details><details>
 <summary><code>Listing the recordings failed: Couldn't connect to server</code> or <code>Timeout was reached</code></summary><p>The app can&#39;t reach <code>127.0.0.12</code>. If the camera uses a proxy (<strong>System -&gt; Network -&gt; Global proxies</strong>), add <code>127.0.0.12</code> to its <strong>No proxy</strong> list.</p>
 </details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>

@@ -158,18 +158,25 @@ The `Makefile` adds the library: `axstorage` in `PKGS`.
 
 ### 2. List and subscribe
 
+`watch_disk()` starts with the list of disks:
+
 ```c
 GList* disks = ax_storage_list(&error);
+```
+
+It returns the disks' names, their **IDs**. If ours is one of them, the app subscribes to it:
+
+```c
 app->subscription = ax_storage_subscribe(app->disk, on_disk_status, app, &error);
 ```
 
-`ax_storage_list()` returns the disks' names, their **IDs**. `ax_storage_subscribe()` asks for a call to `on_disk_status()` now, and again each time something about the disk changes. That call doesn't say what changed, so `on_disk_status()` asks for all four statuses:
+This asks for a call to `on_disk_status()` now, and again each time something about the disk changes. That call doesn't say what changed, so it leads to `check_disk()`, which asks for all four statuses:
 
 ```c
-gboolean exiting = get_status(app, AX_STORAGE_EXITING_EVENT);
+gboolean exiting = get_status(app, AX_STORAGE_EXITING_EVENT, &known);
 ```
 
-`get_status()` is our own small function around `ax_storage_get_status()`, which logs an error if there is one.
+`get_status()` is our own small function around `ax_storage_get_status()`. That can fail, and then its answer, `FALSE`, means nothing: for `exiting` it would even look like good news. So `get_status()` also sets `known` to `FALSE`, and `check_disk()` then treats the disk as not available.
 
 ### 3. Set up, and get a folder
 
@@ -184,6 +191,8 @@ if (exiting || !available) {
 This is the heart of the app. When the disk is fine and we don't have it yet, `ax_storage_setup_async()` asks for it. **Async** means that the function returns at once, and the answer comes later, in the callback `on_set_up()`. It brings an `AXStorage` pointer, our ticket for this disk, and `ax_storage_get_path()` turns that into the path of our folder.
 
 Always use this path. Don't put it together yourself: it's the camera that decides where a disk is.
+
+A setup can fail while the disk's status stays the same. Then no new call to `on_disk_status()` comes, and an app that only waits for one would wait forever. So after each failure `retry_later()` starts a timer, which calls `check_disk()` again after 30 seconds.
 
 ### 4. Write a line
 
@@ -202,13 +211,14 @@ gboolean ok = fprintf(file, "%s,%.2f\n", time, load) > 0 && fflush(file) == 0 &&
 `ax_storage_release_async()` tells the camera that the app is done with the disk. The answer comes later here too. That is a problem at the end of `main()`, where the main loop has stopped and nobody would hear it. So the app runs the loop once more:
 
 ```c
-if (release_disk(&app)) {
+release_disk(&app);
+if (app.setting_up || app.releasing) {
     g_timeout_add_seconds(RELEASE_TIMEOUT_SECONDS, on_release_timeout, &app);
     g_main_loop_run(app.loop);
 }
 ```
 
-`on_released()` ends it, or the timeout does, so the app always stops.
+`setting_up` is there for an app that is stopped in the middle of a setup: `on_set_up()` then sees `stopping`, and releases the disk at once. `on_released()` ends the loop, or the timeout does, so the app always stops.
 
 > [!IMPORTANT]
 > Files on the disk stay there when you remove the app. To clean up after this lesson, set `KeepFiles` to `no`, and then stop or remove the app: it deletes `load.csv` when it stops.

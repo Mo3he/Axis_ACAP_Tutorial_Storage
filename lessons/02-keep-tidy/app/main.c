@@ -14,7 +14,7 @@
 //   Disk                SD_DISK or NetworkShare; read when the app starts
 //   SampleEverySeconds  how often to make a row
 //   WriteEverySeconds   how often to write the waiting rows
-//   MaxFileKB           start a new file at this size
+//   MaxFileKB           start a new file at this size, at most half of MaxTotalKB
 //   MaxTotalKB          all files together; the oldest are deleted
 //   MinFreeMB           don't write when the disk has less free space than this
 //   KeepFiles           no = delete the files when the app stops
@@ -26,6 +26,8 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <syslog.h>
 #include <unistd.h>
@@ -35,6 +37,7 @@
 #define FILE_SUFFIX ".csv"
 #define MAX_WAITING_ROWS 1000  // about 30 kB of memory
 #define RELEASE_TIMEOUT_SECONDS 5
+#define RETRY_SECONDS 30
 
 typedef struct {
     AXParameter* params;
@@ -47,6 +50,8 @@ typedef struct {
     gboolean full;
     gboolean exiting;
     gboolean setting_up;
+    gboolean releasing;
+    guint retry_timer;
     AXStorage* storage;
     gchar* folder;
     gboolean stopping;
@@ -98,6 +103,21 @@ static gint by_name(gconstpointer a, gconstpointer b) {
     return g_strcmp0((*first)->name, (*second)->name);
 }
 
+// Is this a name we give our files? A # stands for one digit. Someone may have
+// put other files here, such as load-notes.csv, and those are not ours.
+static gboolean is_our_name(const char* name) {
+    const char* pattern = FILE_PREFIX "########-######" FILE_SUFFIX;
+    if (strlen(name) != strlen(pattern)) {
+        return FALSE;
+    }
+    for (size_t i = 0; pattern[i]; i++) {
+        if (pattern[i] == '#' ? !g_ascii_isdigit(name[i]) : name[i] != pattern[i]) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 // Lists the files this app made, oldest first. Anything else is left alone.
 static GPtrArray* list_our_files(App* app) {
     GPtrArray* files = g_ptr_array_new_with_free_func(free_our_file);
@@ -112,8 +132,7 @@ static GPtrArray* list_our_files(App* app) {
     while ((name = g_dir_read_name(dir))) {
         g_autofree gchar* path = g_build_filename(app->folder, name, NULL);
         GStatBuf info;
-        if (g_str_has_prefix(name, FILE_PREFIX) && g_str_has_suffix(name, FILE_SUFFIX) &&
-            g_stat(path, &info) == 0) {
+        if (is_our_name(name) && g_lstat(path, &info) == 0 && S_ISREG(info.st_mode)) {
             OurFile* file = g_new0(OurFile, 1);
             file->name    = g_strdup(name);
             file->size    = info.st_size;
@@ -136,16 +155,17 @@ static gboolean delete_file(App* app, const char* name) {
 }
 
 // Deletes the oldest files until all of them together fit in MaxTotalKB. The
-// newest one always stays: it's the one we add to.
+// one we add to always stays, also when its name isn't the newest: that happens
+// when the camera's clock was set back.
 static void delete_oldest(App* app) {
     g_autoptr(GPtrArray) files = list_our_files(app);
     gint64 total               = 0;
     for (guint i = 0; i < files->len; i++) {
         total += ((OurFile*)files->pdata[i])->size;
     }
-    for (guint i = 0; i + 1 < files->len && total > app->max_total; i++) {
+    for (guint i = 0; i < files->len && total > app->max_total; i++) {
         OurFile* oldest = files->pdata[i];
-        if (delete_file(app, oldest->name)) {
+        if (g_strcmp0(oldest->name, app->file) != 0 && delete_file(app, oldest->name)) {
             total -= oldest->size;
         }
     }
@@ -185,18 +205,28 @@ static gint64 append(const char* path, const GString* text) {
         syslog(LOG_ERR, "Could not open %s: %s", path, g_strerror(errno));
         return -1;
     }
-    GStatBuf before = {0};
-    gboolean ok     = fstat(fileno(file), &before) == 0 &&
-                  fwrite(text->str, 1, text->len, file) == text->len && fflush(file) == 0 &&
+    GStatBuf before;
+    if (fstat(fileno(file), &before) != 0) {
+        syslog(LOG_ERR, "Could not get the size of %s: %s", path, g_strerror(errno));
+        fclose(file);
+        return -1;
+    }
+    gboolean ok = fwrite(text->str, 1, text->len, file) == text->len && fflush(file) == 0 &&
                   fsync(fileno(file)) == 0;
+    int why     = errno;
+    // Close it before we cut: fclose() may still write what is in the buffer.
+    if (fclose(file) != 0 && ok) {
+        ok  = FALSE;
+        why = errno;
+    }
     if (!ok) {
-        syslog(LOG_ERR, "Could not write to %s: %s", path, g_strerror(errno));
-        if (ftruncate(fileno(file), before.st_size) != 0) {
+        syslog(LOG_ERR, "Could not write to %s: %s", path, g_strerror(why));
+        if (truncate(path, before.st_size) != 0) {
             syslog(LOG_WARNING, "Could not cut %s back: %s", path, g_strerror(errno));
         }
+        return -1;
     }
-    fclose(file);
-    return ok ? (gint64)before.st_size + (gint64)text->len : -1;
+    return (gint64)before.st_size + (gint64)text->len;
 }
 
 // Writes the rows that wait in memory, if the disk allows it.
@@ -233,10 +263,10 @@ static void write_rows(App* app) {
         syslog(LOG_WARNING, "%u older rows were lost: too many waited", app->lost);
         app->lost = 0;
     }
+    delete_oldest(app);
     if (size >= app->max_file) {
         g_clear_pointer(&app->file, g_free);  // the next write starts a new one
     }
-    delete_oldest(app);
 }
 
 static gboolean on_write_timer(gpointer user_data) {
@@ -264,24 +294,30 @@ static gboolean on_sample_timer(gpointer user_data) {
 
 // --- The disk: set it up, release it ---------------------------------------------
 
+// When the app stops, main() waits until the camera has answered everything.
+static void quit_when_done(App* app) {
+    if (app->stopping && !app->setting_up && !app->releasing) {
+        g_main_loop_quit(app->loop);
+    }
+}
+
 static void on_released(gpointer user_data, GError* error) {
-    App* app = user_data;
+    App* app       = user_data;
+    app->releasing = FALSE;
     if (error) {
         syslog(LOG_WARNING, "Could not release %s: %s", app->disk, error->message);
         g_error_free(error);
     } else {
         syslog(LOG_INFO, "Released %s", app->disk);
     }
-    if (app->stopping) {
-        g_main_loop_quit(app->loop);  // main() waits for this
-    }
+    quit_when_done(app);
 }
 
-// Tells the camera that we are done with the disk. Returns TRUE when
-// on_released() will be called.
-static gboolean release_disk(App* app) {
+// Tells the camera that we are done with the disk. The answer comes in
+// on_released().
+static void release_disk(App* app) {
     if (!app->storage) {
-        return FALSE;
+        return;
     }
     GError* error = NULL;
     gboolean ok   = ax_storage_release_async(app->storage, on_released, app, &error);
@@ -290,9 +326,19 @@ static gboolean release_disk(App* app) {
                error ? error->message : "unknown error");
         g_clear_error(&error);
     }
-    app->storage = NULL;
+    app->releasing = ok;
+    app->storage   = NULL;
     g_clear_pointer(&app->folder, g_free);
-    return ok;
+}
+
+static gboolean check_disk(gpointer user_data);
+
+// Something went wrong with the disk: look again in a while. The camera only
+// calls us when the disk's status changes, and that may not happen.
+static void retry_later(App* app) {
+    if (!app->retry_timer) {
+        app->retry_timer = g_timeout_add_seconds(RETRY_SECONDS, check_disk, app);
+    }
 }
 
 static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
@@ -302,6 +348,8 @@ static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
         syslog(LOG_ERR, "Could not set up %s: %s", app->disk,
                error ? error->message : "unknown error");
         g_clear_error(&error);
+        retry_later(app);
+        quit_when_done(app);
         return;
     }
     app->storage = storage;
@@ -311,10 +359,11 @@ static void on_set_up(AXStorage* storage, gpointer user_data, GError* error) {
                error ? error->message : "unknown error");
         g_clear_error(&error);
         release_disk(app);
+        retry_later(app);
         return;
     }
-    // The disk may have started to go away while the camera set it up.
-    if (app->exiting || !app->available) {
+    // The app may stop, or the disk go away, while the camera sets it up.
+    if (app->stopping || app->exiting || !app->available) {
         release_disk(app);
         return;
     }
@@ -332,6 +381,7 @@ static void set_up_disk(App* app) {
         syslog(LOG_ERR, "Could not start the setup of %s: %s", app->disk,
                error ? error->message : "unknown error");
         g_clear_error(&error);
+        retry_later(app);
         return;
     }
     app->setting_up = TRUE;
@@ -339,33 +389,41 @@ static void set_up_disk(App* app) {
 
 // --- The disk's status -------------------------------------------------------------
 
-static gboolean get_status(App* app, AXStorageStatusEventId event) {
+// Asks for one status. When that fails we know nothing: *known becomes FALSE.
+static gboolean get_status(App* app, AXStorageStatusEventId event, gboolean* known) {
     GError* error   = NULL;
     gboolean status = ax_storage_get_status(app->disk, event, &error);
     if (error) {
         syslog(LOG_WARNING, "Could not get a status of %s: %s", app->disk, error->message);
         g_error_free(error);
+        *known = FALSE;
         return FALSE;
     }
     return status;
 }
 
-// Called once after we subscribe, and each time something changes. It doesn't
-// say what changed, so ask for all four.
-static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
+// Looks at the disk, and sets it up or releases it.
+static gboolean check_disk(gpointer user_data) {
     App* app = user_data;
-    if (error) {
-        syslog(LOG_WARNING, "Status of %s: %s", disk, error->message);
-        g_error_free(error);
-        return;
+    if (app->retry_timer) {
+        g_source_remove(app->retry_timer);  // we look now
+        app->retry_timer = 0;
     }
-    gboolean available = get_status(app, AX_STORAGE_AVAILABLE_EVENT);
-    gboolean writable  = get_status(app, AX_STORAGE_WRITABLE_EVENT);
-    gboolean full      = get_status(app, AX_STORAGE_FULL_EVENT);
-    gboolean exiting   = get_status(app, AX_STORAGE_EXITING_EVENT);
+    if (app->stopping) {
+        return G_SOURCE_REMOVE;
+    }
+    gboolean known     = TRUE;
+    gboolean available = get_status(app, AX_STORAGE_AVAILABLE_EVENT, &known);
+    gboolean writable  = get_status(app, AX_STORAGE_WRITABLE_EVENT, &known);
+    gboolean full      = get_status(app, AX_STORAGE_FULL_EVENT, &known);
+    gboolean exiting   = get_status(app, AX_STORAGE_EXITING_EVENT, &known);
+    if (!known) {
+        available = FALSE;  // don't use a disk we know too little about
+        retry_later(app);
+    }
     if (!app->known || available != app->available || writable != app->writable ||
         full != app->full || exiting != app->exiting) {
-        syslog(LOG_INFO, "%s: available=%s writable=%s full=%s exiting=%s", disk,
+        syslog(LOG_INFO, "%s: available=%s writable=%s full=%s exiting=%s", app->disk,
                available ? "yes" : "no", writable ? "yes" : "no", full ? "yes" : "no",
                exiting ? "yes" : "no");
     }
@@ -380,6 +438,17 @@ static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
     } else if (writable && !full && !app->storage && !app->setting_up) {
         set_up_disk(app);
     }
+    return G_SOURCE_REMOVE;
+}
+
+// Called once after we subscribe, and each time something changes. It doesn't
+// say what changed, so check_disk() asks for all four.
+static void on_disk_status(gchar* disk, gpointer user_data, GError* error) {
+    if (error) {
+        syslog(LOG_WARNING, "Status of %s: %s", disk, error->message);
+        g_error_free(error);
+    }
+    check_disk(user_data);
 }
 
 // Logs every disk the camera knows, and subscribes to ours.
@@ -424,8 +493,10 @@ static void restart_timer(guint* timer, int seconds, GSourceFunc callback, App* 
 static gboolean apply_settings(gpointer user_data) {
     App* app = user_data;
     g_atomic_int_set(&app->apply_pending, 0);
-    app->max_file  = (gint64)CLAMP(get_int(app, "MaxFileKB"), 1, 10240) * 1024;
     app->max_total = (gint64)CLAMP(get_int(app, "MaxTotalKB"), 2, 1048576) * 1024;
+    app->max_file  = (gint64)CLAMP(get_int(app, "MaxFileKB"), 1, 10240) * 1024;
+    // At least two files must fit, or there is never an old one to delete.
+    app->max_file  = MIN(app->max_file, app->max_total / 2);
     app->min_free  = (gint64)CLAMP(get_int(app, "MinFreeMB"), 0, 100000000) * 1024 * 1024;
     int sample     = CLAMP(get_int(app, "SampleEverySeconds"), 1, 3600);
     int write      = CLAMP(get_int(app, "WriteEverySeconds"), 1, 3600);
@@ -510,7 +581,8 @@ int main(void) {
             delete_file(&app, ((OurFile*)files->pdata[i])->name);
         }
     }
-    if (release_disk(&app)) {
+    release_disk(&app);
+    if (app.setting_up || app.releasing) {
         g_timeout_add_seconds(RELEASE_TIMEOUT_SECONDS, on_release_timeout, &app);
         g_main_loop_run(app.loop);
     }

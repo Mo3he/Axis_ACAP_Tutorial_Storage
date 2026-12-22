@@ -218,11 +218,13 @@ sto_files[473772]: Wrote line 3 of load.csv</code></pre></div>
 }</code></pre></div>
 <p>The <code>Makefile</code> adds the library: <code>axstorage</code> in <code>PKGS</code>.</p>
 <h3 id="2-list-and-subscribe"><a class="anchor" href="#2-list-and-subscribe" aria-hidden="true">#</a>2. List and subscribe</h3>
-<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>GList* disks = ax_storage_list(&amp;error);
-app-&gt;subscription = ax_storage_subscribe(app-&gt;disk, on_disk_status, app, &amp;error);</code></pre></div>
-<p><code>ax_storage_list()</code> returns the disks&#39; names, their <strong>IDs</strong>. <code>ax_storage_subscribe()</code> asks for a call to <code>on_disk_status()</code> now, and again each time something about the disk changes. That call doesn&#39;t say what changed, so <code>on_disk_status()</code> asks for all four statuses:</p>
-<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>gboolean exiting = get_status(app, AX_STORAGE_EXITING_EVENT);</code></pre></div>
-<p><code>get_status()</code> is our own small function around <code>ax_storage_get_status()</code>, which logs an error if there is one.</p>
+<p><code>watch_disk()</code> starts with the list of disks:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>GList* disks = ax_storage_list(&amp;error);</code></pre></div>
+<p>It returns the disks&#39; names, their <strong>IDs</strong>. If ours is one of them, the app subscribes to it:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>app-&gt;subscription = ax_storage_subscribe(app-&gt;disk, on_disk_status, app, &amp;error);</code></pre></div>
+<p>This asks for a call to <code>on_disk_status()</code> now, and again each time something about the disk changes. That call doesn&#39;t say what changed, so it leads to <code>check_disk()</code>, which asks for all four statuses:</p>
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>gboolean exiting = get_status(app, AX_STORAGE_EXITING_EVENT, &amp;known);</code></pre></div>
+<p><code>get_status()</code> is our own small function around <code>ax_storage_get_status()</code>. That can fail, and then its answer, <code>FALSE</code>, means nothing: for <code>exiting</code> it would even look like good news. So <code>get_status()</code> also sets <code>known</code> to <code>FALSE</code>, and <code>check_disk()</code> then treats the disk as not available.</p>
 <h3 id="3-set-up-and-get-a-folder"><a class="anchor" href="#3-set-up-and-get-a-folder" aria-hidden="true">#</a>3. Set up, and get a folder</h3>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (exiting || !available) {
     release_disk(app);
@@ -231,6 +233,7 @@ app-&gt;subscription = ax_storage_subscribe(app-&gt;disk, on_disk_status, app, &
 }</code></pre></div>
 <p>This is the heart of the app. When the disk is fine and we don&#39;t have it yet, <code>ax_storage_setup_async()</code> asks for it. <strong>Async</strong> means that the function returns at once, and the answer comes later, in the callback <code>on_set_up()</code>. It brings an <code>AXStorage</code> pointer, our ticket for this disk, and <code>ax_storage_get_path()</code> turns that into the path of our folder.</p>
 <p>Always use this path. Don&#39;t put it together yourself: it&#39;s the camera that decides where a disk is.</p>
+<p>A setup can fail while the disk&#39;s status stays the same. Then no new call to <code>on_disk_status()</code> comes, and an app that only waits for one would wait forever. So after each failure <code>retry_later()</code> starts a timer, which calls <code>check_disk()</code> again after 30 seconds.</p>
 <h3 id="4-write-a-line"><a class="anchor" href="#4-write-a-line" aria-hidden="true">#</a>4. Write a line</h3>
 <p>From here on it is normal C: <code>fopen()</code>, <code>fprintf()</code>, <code>fclose()</code>. GLib&#39;s <code>g_fopen()</code> is the same as <code>fopen()</code>. Two things matter on a disk that can go away:</p>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>gboolean ok = fprintf(file, &quot;%s,%.2f\n&quot;, time, load) &gt; 0 &amp;&amp; fflush(file) == 0 &amp;&amp;
@@ -241,11 +244,12 @@ app-&gt;subscription = ax_storage_subscribe(app-&gt;disk, on_disk_status, app, &
 </ul>
 <h3 id="5-release-also-when-the-app-stops"><a class="anchor" href="#5-release-also-when-the-app-stops" aria-hidden="true">#</a>5. Release, also when the app stops</h3>
 <p><code>ax_storage_release_async()</code> tells the camera that the app is done with the disk. The answer comes later here too. That is a problem at the end of <code>main()</code>, where the main loop has stopped and nobody would hear it. So the app runs the loop once more:</p>
-<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>if (release_disk(&amp;app)) {
+<div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>release_disk(&amp;app);
+if (app.setting_up || app.releasing) {
     g_timeout_add_seconds(RELEASE_TIMEOUT_SECONDS, on_release_timeout, &amp;app);
     g_main_loop_run(app.loop);
 }</code></pre></div>
-<p><code>on_released()</code> ends it, or the timeout does, so the app always stops.</p>
+<p><code>setting_up</code> is there for an app that is stopped in the middle of a setup: <code>on_set_up()</code> then sees <code>stopping</code>, and releases the disk at once. <code>on_released()</code> ends the loop, or the timeout does, so the app always stops.</p>
 <div class="callout important"><strong>Important</strong><p>Files on the disk stay there when you remove the app. To clean up after this lesson, set <code>KeepFiles</code> to <code>no</code>, and then stop or remove the app: it deletes <code>load.csv</code> when it stops.</p>
 </div>
 <h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
