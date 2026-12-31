@@ -41,6 +41,7 @@
 
 typedef struct {
     AXParameter* params;
+    GHashTable* settings;  // the settings: name -> newest value
     GMainLoop* loop;
     gchar* credentials;     // "user:password", kept in memory only
     gchar* disk;
@@ -67,6 +68,8 @@ typedef struct {
     gint apply_pending;
 } App;
 
+// Asks the camera for a setting. Only at the start and the stop: in between, the
+// camera may just be sending a change, and then both wait for each other.
 static gchar* get_param(App* app, const char* name) {
     gchar* value = NULL;
     if (!ax_parameter_get(app->params, name, &value, NULL)) {
@@ -75,9 +78,14 @@ static gchar* get_param(App* app, const char* name) {
     return value;
 }
 
+// The newest value of a setting, as the camera sent it.
+static const gchar* get_setting(App* app, const char* name) {
+    const gchar* value = g_hash_table_lookup(app->settings, name);
+    return value ? value : "";
+}
+
 static int get_int(App* app, const char* name) {
-    g_autofree gchar* value = get_param(app, name);
-    return atoi(value);
+    return atoi(get_setting(app, name));
 }
 
 static gchar* file_path(App* app) {
@@ -714,8 +722,7 @@ static gboolean apply_settings(gpointer user_data) {
         app->check_timer = g_timeout_add_seconds(check_every, check_recordings, app);
         syslog(LOG_INFO, "Settings: Disk=%s CheckEverySeconds=%d", app->disk, check_every);
     }
-    g_autofree gchar* text = get_param(app, "Export");
-    gboolean export        = g_strcmp0(text, "yes") == 0;
+    gboolean export = g_strcmp0(get_setting(app, "Export"), "yes") == 0;
     if (export != app->export) {
         app->export = export;
         app->wanted = export;
@@ -727,11 +734,13 @@ static gboolean apply_settings(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
-// Runs inside axparameter: only schedule the work (Foundations 2).
+// Runs inside axparameter: only keep the value and schedule the work (Foundations 2).
 static void on_param_changed(const gchar* name, const gchar* value, gpointer user_data) {
-    (void)name;
-    (void)value;
     App* app = user_data;
+    // Keep the new value. The name comes as root.<app>.<setting>.
+    const char* dot = strrchr(name, '.');
+    g_hash_table_replace(app->settings, g_strdup(dot ? dot + 1 : name),
+                         g_strdup(value ? value : ""));
     if (g_atomic_int_compare_and_exchange(&app->apply_pending, 0, 1)) {
         g_timeout_add(300, apply_settings, app);
     }
@@ -759,13 +768,15 @@ int main(void) {
         syslog(LOG_ERR, "Could not open parameters: %s", error->message);
         return EXIT_FAILURE;
     }
-    const char* settings[] = {"CheckEverySeconds", "Export"};
+    app.settings = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    const char* settings[] = {"CheckEverySeconds", "ClipSeconds", "Export"};
     for (size_t i = 0; i < G_N_ELEMENTS(settings); i++) {
         if (!ax_parameter_register_callback(app.params, settings[i], on_param_changed, &app,
                                             &error)) {
             syslog(LOG_ERR, "Could not watch %s: %s", settings[i], error->message);
             return EXIT_FAILURE;
         }
+        g_hash_table_replace(app.settings, g_strdup(settings[i]), get_param(&app, settings[i]));
     }
     app.credentials = get_vapix_credentials();
     if (!app.credentials || curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
@@ -810,6 +821,7 @@ int main(void) {
     g_free(app.newest);
     g_free(app.disk);
     ax_parameter_free(app.params);
+    g_hash_table_unref(app.settings);
     g_main_loop_unref(app.loop);
     syslog(LOG_INFO, "Stopped");
     return EXIT_SUCCESS;

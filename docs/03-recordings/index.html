@@ -169,7 +169,9 @@ sto_recordings[217244]: Our folder is /var/spool/storage/areas/SD_DISK/sto_recor
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_recordings Export yes</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode root.sto_recordings.Export=yes</code></pre></div>
-</div></div><p>With <code>ClipSeconds</code> set to <code>5</code>, our camera&#39;s log goes on like this:</p>
+</div></div><div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If the log shows nothing new, restart the app: it reads all settings when it starts.</p>
+</div>
+<p>With <code>ClipSeconds</code> set to <code>5</code>, our camera&#39;s log goes on like this:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_recordings[217244]: Exporting 9b5e134bb7a2423e09767408e19affcb:20261221131426831960 from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z, about ? kB
 sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/clip.mkv, 2518234 bytes</code></pre></div>
 <ul>

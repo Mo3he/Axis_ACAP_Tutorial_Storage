@@ -41,6 +41,7 @@
 
 typedef struct {
     AXParameter* params;
+    GHashTable* settings;  // the settings: name -> newest value
     GMainLoop* loop;
     gchar* disk;
     guint subscription;
@@ -70,6 +71,8 @@ typedef struct {
     gint apply_pending;
 } App;
 
+// Asks the camera for a setting. Only at the start and the stop: in between, the
+// camera may just be sending a change, and then both wait for each other.
 static gchar* get_param(App* app, const char* name) {
     gchar* value = NULL;
     if (!ax_parameter_get(app->params, name, &value, NULL)) {
@@ -78,9 +81,14 @@ static gchar* get_param(App* app, const char* name) {
     return value;
 }
 
+// The newest value of a setting, as the camera sent it.
+static const gchar* get_setting(App* app, const char* name) {
+    const gchar* value = g_hash_table_lookup(app->settings, name);
+    return value ? value : "";
+}
+
 static int get_int(App* app, const char* name) {
-    g_autofree gchar* value = get_param(app, name);
-    return atoi(value);
+    return atoi(get_setting(app, name));
 }
 
 // --- Our files on the disk ---------------------------------------------------------
@@ -516,11 +524,13 @@ static gboolean apply_settings(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
-// Runs inside axparameter: only schedule the work (Foundations 2).
+// Runs inside axparameter: only keep the value and schedule the work (Foundations 2).
 static void on_param_changed(const gchar* name, const gchar* value, gpointer user_data) {
-    (void)name;
-    (void)value;
     App* app = user_data;
+    // Keep the new value. The name comes as root.<app>.<setting>.
+    const char* dot = strrchr(name, '.');
+    g_hash_table_replace(app->settings, g_strdup(dot ? dot + 1 : name),
+                         g_strdup(value ? value : ""));
     if (g_atomic_int_compare_and_exchange(&app->apply_pending, 0, 1)) {
         g_timeout_add(300, apply_settings, app);
     }
@@ -548,6 +558,7 @@ int main(void) {
         syslog(LOG_ERR, "Could not open parameters: %s", error->message);
         return EXIT_FAILURE;
     }
+    app.settings = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     const char* settings[] = {"SampleEverySeconds", "WriteEverySeconds", "MaxFileKB", "MaxTotalKB",
                               "MinFreeMB"};
     for (size_t i = 0; i < G_N_ELEMENTS(settings); i++) {
@@ -556,6 +567,7 @@ int main(void) {
             syslog(LOG_ERR, "Could not watch %s: %s", settings[i], error->message);
             return EXIT_FAILURE;
         }
+        g_hash_table_replace(app.settings, g_strdup(settings[i]), get_param(&app, settings[i]));
     }
     app.rows = g_queue_new();
     app.loop = g_main_loop_new(NULL, FALSE);
@@ -594,6 +606,7 @@ int main(void) {
     g_free(app.file);
     g_free(app.disk);
     ax_parameter_free(app.params);
+    g_hash_table_unref(app.settings);
     g_main_loop_unref(app.loop);
     syslog(LOG_INFO, "Stopped");
     return EXIT_SUCCESS;

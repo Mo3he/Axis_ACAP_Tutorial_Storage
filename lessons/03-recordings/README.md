@@ -114,6 +114,9 @@ curl --anyauth -u "$CAM_USER:$CAM_PASS" --get "http://$CAM/axis-cgi/param.cgi?ac
 ```
 <!-- /tabs -->
 
+> [!NOTE]
+> Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If the log shows nothing new, restart the app: it reads all settings when it starts.
+
 With `ClipSeconds` set to `5`, our camera's log goes on like this:
 
 ```text

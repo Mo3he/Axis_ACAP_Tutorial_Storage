@@ -20,6 +20,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <syslog.h>
 #include <unistd.h>
 
@@ -30,6 +31,7 @@
 
 typedef struct {
     AXParameter* params;
+    GHashTable* settings;  // the settings: name -> newest value
     GMainLoop* loop;
     gchar* disk;            // the disk's ID, such as SD_DISK
     guint subscription;
@@ -52,12 +54,20 @@ typedef struct {
     gint apply_pending;
 } App;
 
+// Asks the camera for a setting. Only at the start and the stop: in between, the
+// camera may just be sending a change, and then both wait for each other.
 static gchar* get_param(App* app, const char* name) {
     gchar* value = NULL;
     if (!ax_parameter_get(app->params, name, &value, NULL)) {
         return g_strdup("");
     }
     return value;
+}
+
+// The newest value of a setting, as the camera sent it.
+static const gchar* get_setting(App* app, const char* name) {
+    const gchar* value = g_hash_table_lookup(app->settings, name);
+    return value ? value : "";
 }
 
 // --- The file: normal C, in the folder the camera gave us -----------------------
@@ -315,8 +325,7 @@ static gboolean watch_disk(App* app) {
 static gboolean apply_settings(gpointer user_data) {
     App* app = user_data;
     g_atomic_int_set(&app->apply_pending, 0);
-    g_autofree gchar* text = get_param(app, "WriteEverySeconds");
-    int write_every        = CLAMP(atoi(text), 1, 3600);
+    int write_every = CLAMP(atoi(get_setting(app, "WriteEverySeconds")), 1, 3600);
     if (write_every != app->write_every) {
         app->write_every = write_every;
         if (app->write_timer) {
@@ -328,11 +337,13 @@ static gboolean apply_settings(gpointer user_data) {
     return G_SOURCE_REMOVE;
 }
 
-// Runs inside axparameter: only schedule the work (Foundations 2).
+// Runs inside axparameter: only keep the value and schedule the work (Foundations 2).
 static void on_param_changed(const gchar* name, const gchar* value, gpointer user_data) {
-    (void)name;
-    (void)value;
     App* app = user_data;
+    // Keep the new value. The name comes as root.<app>.<setting>.
+    const char* dot = strrchr(name, '.');
+    g_hash_table_replace(app->settings, g_strdup(dot ? dot + 1 : name),
+                         g_strdup(value ? value : ""));
     if (g_atomic_int_compare_and_exchange(&app->apply_pending, 0, 1)) {
         g_timeout_add(300, apply_settings, app);
     }
@@ -360,11 +371,14 @@ int main(void) {
         syslog(LOG_ERR, "Could not open parameters: %s", error->message);
         return EXIT_FAILURE;
     }
+    app.settings = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     if (!ax_parameter_register_callback(app.params, "WriteEverySeconds", on_param_changed, &app,
                                         &error)) {
         syslog(LOG_ERR, "Could not watch WriteEverySeconds: %s", error->message);
         return EXIT_FAILURE;
     }
+    g_hash_table_replace(app.settings, g_strdup("WriteEverySeconds"),
+                         get_param(&app, "WriteEverySeconds"));
     app.loop = g_main_loop_new(NULL, FALSE);
     app.disk = get_param(&app, "Disk");
     apply_settings(&app);
@@ -400,6 +414,7 @@ int main(void) {
     }
     g_free(app.disk);
     ax_parameter_free(app.params);
+    g_hash_table_unref(app.settings);
     g_main_loop_unref(app.loop);
     syslog(LOG_INFO, "Stopped");
     return EXIT_SUCCESS;
