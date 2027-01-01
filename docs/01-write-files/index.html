@@ -160,7 +160,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=sto_files&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_files</code></pre></div>
-</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+</div></div>
+<h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>The app logs this:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_files[464419]: Settings: Disk=SD_DISK WriteEverySeconds=10
 sto_files[464419]: The camera has a disk called SD_DISK
@@ -263,28 +264,35 @@ if (app.setting_up || app.releasing) {
 <p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build it. Install and start it the same way as above, with the package from the <code>exercise</code> folder:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_Storage/lessons/01-write-files/exercise
 ./build.sh</code></pre></div>
-<!-- exercise-steps --><ol>
+<!-- exercise-steps -->
+<ol>
 <li><p><code>app/manifest.json</code>: After acapPackageConf, add resources.linux.user.groups with the one group the app needs to use the disks: storage.</p>
-<details><summary>Hint</summary><p>resources sits next to acapPackageConf, at the top level, so a comma goes between them. groups is a list of strings.</p>
+<details><summary>Hint</summary>
+<p>resources sits next to acapPackageConf, at the top level, so a comma goes between them. groups is a list of strings.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Write one line, the time and the load with two decimals, and make sure it is on the disk: set ok to TRUE only when fprintf(), fflush() and fsync() all went well. Then delete the line under this TODO.</p>
-<details><summary>Hint</summary><p>fprintf() returns the number of characters, or less than 0. fflush() and fsync() return 0 when they went well. fsync() wants a file descriptor: fileno(file).</p>
+<details><summary>Hint</summary>
+<p>fprintf() returns the number of characters, or less than 0. fflush() and fsync() return 0 when they went well. fsync() wants a file descriptor: fileno(file).</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Release app-&gt;storage with ax_storage_release_async(): the callback is on_released, and it gets app. Then delete the line under this TODO.</p>
-<details><summary>Hint</summary><p>The declaration is in .sdk/aarch64/include/axsdk/axstorage/ax_storage.h. The last argument is &amp;error.</p>
+<details><summary>Hint</summary>
+<p>The declaration is in .sdk/aarch64/include/axsdk/axstorage/ax_storage.h. The last argument is &amp;error.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Get the path of our folder on this disk into app-&gt;folder, with ax_storage_get_path().</p>
-<details><summary>Hint</summary><p>It takes the AXStorage pointer and &amp;error, and returns a string that we must free later.</p>
+<details><summary>Hint</summary>
+<p>It takes the AXStorage pointer and &amp;error, and returns a string that we must free later.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Decide: release the disk when it is exiting or not available. Otherwise set it up when it is writable and not full, and we don&#39;t have it yet and are not waiting for it.</p>
-<details><summary>Hint</summary><p>release_disk(app) and set_up_disk(app) do the work. app-&gt;storage is NULL while we don&#39;t have the disk, and app-&gt;setting_up is TRUE while we wait for it.</p>
+<details><summary>Hint</summary>
+<p>release_disk(app) and set_up_disk(app) do the work. app-&gt;storage is NULL while we don&#39;t have the disk, and app-&gt;setting_up is TRUE while we wait for it.</p>
 </details></li>
 </ol>
-<!-- /exercise-steps --><p>Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/tree/main/lessons/01-write-files/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
+<!-- /exercise-steps -->
+<p>Stuck? Open a step&#39;s hint above, or run <code>./check.sh</code> in the <code>exercise</code> folder: it shows only the lines where your files differ from the lesson&#39;s. The finished code is in <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_Storage/tree/main/lessons/01-write-files/app/" target="_blank" rel="noopener"><code>app/</code></a>.</p>
 <h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> sets up VS Code with GitHub Copilot for these repositories and shows how to review what it does; the prompts work in other AI assistants too. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
@@ -304,14 +312,22 @@ if (app.setting_up || app.releasing) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>SD_DISK: available=no</code></summary><p>No card, or it isn&#39;t mounted. Look at the disk&#39;s <code>status</code> with <code>disks/list.cgi?diskid=all</code>, as on this track&#39;s start page. <code>connected</code> means there is a card but it isn&#39;t mounted: mount it as in <em>Take the disk away</em>. The app waits, and goes on by itself when the disk is ready.</p>
-</details><details>
-<summary><code>No disk called ...: change the setting Disk and restart the app</code></summary><p>The lines above it in the log name the disks this device knows. Copy one of those names, exactly as it is written, into <code>Disk</code>. Then restart the app: it reads this setting only when it starts.</p>
-</details><details>
-<summary><code>available=yes writable=no</code></summary><p>The disk is read-only. An SD card adapter has a small lock switch on its side; a network share needs a user that may write. The disk can also be locked: see <code>locked</code> in the answer of <code>disks/list.cgi</code>.</p>
-</details><details>
-<summary><code>Could not write to ...: No space left on device</code></summary><p>The disk is full. The camera deletes its own oldest recordings to make space, unless it&#39;s told to keep them, but not the files of apps. Lesson 2 keeps an app within limits.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary><code>SD_DISK: available=no</code></summary>
+<p>No card, or it isn&#39;t mounted. Look at the disk&#39;s <code>status</code> with <code>disks/list.cgi?diskid=all</code>, as on this track&#39;s start page. <code>connected</code> means there is a card but it isn&#39;t mounted: mount it as in <em>Take the disk away</em>. The app waits, and goes on by itself when the disk is ready.</p>
+</details>
+<details>
+<summary><code>No disk called ...: change the setting Disk and restart the app</code></summary>
+<p>The lines above it in the log name the disks this device knows. Copy one of those names, exactly as it is written, into <code>Disk</code>. Then restart the app: it reads this setting only when it starts.</p>
+</details>
+<details>
+<summary><code>available=yes writable=no</code></summary>
+<p>The disk is read-only. An SD card adapter has a small lock switch on its side; a network share needs a user that may write. The disk can also be locked: see <code>locked</code> in the answer of <code>disks/list.cgi</code>.</p>
+</details>
+<details>
+<summary><code>Could not write to ...: No space left on device</code></summary>
+<p>The disk is full. The camera deletes its own oldest recordings to make space, unless it&#39;s told to keep them, but not the files of apps. Lesson 2 keeps an app within limits.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the same thing, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/axstorage" target="_blank" rel="noopener"><code>axstorage</code></a>: uses all disks at the same time, and writes two files to each.</li>

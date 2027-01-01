@@ -156,7 +156,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=sto_recordings&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_recordings</code></pre></div>
-</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+</div></div>
+<h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>On our camera, with <code>CheckEverySeconds</code> set to <code>5</code>:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_recordings[217244]: Settings: Disk=SD_DISK CheckEverySeconds=5
 sto_recordings[217244]: Newest recording: 9b5e134bb7a2423e09767408e19affcb:20261221131426831960, continuous, from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z (completed)
@@ -169,7 +170,8 @@ sto_recordings[217244]: Our folder is /var/spool/storage/areas/SD_DISK/sto_recor
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_recordings Export yes</code></pre></div>
 </div><div class="tab-panel" role="tabpanel" data-tab="curl" hidden><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode root.sto_recordings.Export=yes</code></pre></div>
-</div></div><div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If the log shows nothing new, restart the app: it reads all settings when it starts.</p>
+</div></div>
+<div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. If the log shows nothing new, restart the app: it reads all settings when it starts.</p>
 </div>
 <p>With <code>ClipSeconds</code> set to <code>5</code>, our camera&#39;s log goes on like this:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_recordings[217244]: Exporting 9b5e134bb7a2423e09767408e19affcb:20261221131426831960 from 2026-12-21T13:14:26.831960Z to 2026-12-21T13:14:32.398598Z, about ? kB
@@ -244,20 +246,34 @@ sto_recordings[217244]: Saved /var/spool/storage/areas/SD_DISK/sto_recordings/cl
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>No recordings on SD_DISK</code></summary><p>The disk is empty, or the recordings are on another one. Leave <code>diskid</code> out, as in <em>Is there a recording?</em>, and look at the <code>diskid</code> in the answer.</p>
-</details><details>
-<summary><code>No export: no finished recording on SD_DISK</code></summary><p>The newest 20 recordings all still run, or there are none. Stop one, or wait until it&#39;s finished.</p>
-</details><details>
-<summary><code>Could not get a VAPIX account</code></summary><p>The Axis device has no VAPIX service accounts, or only an early version of them: they came with AXIS OS 11.6, and got their final form in 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under <code>resources.dbus.requiredMethods</code>.</p>
-</details><details>
-<summary><code>The camera can't export this recording: ...</code></summary><p>The rest of the line is the camera&#39;s answer, with an error code and a text. The recording may just have been deleted to make space, or it may be damaged.</p>
-</details><details>
-<summary><code>The export failed: ...</code></summary><p>The rest of the line says why. <code>the&nbsp;clip&nbsp;is&nbsp;too&nbsp;big</code> means more than 200 MB, the limit <code>MAX_CLIP_BYTES</code> in <code>main.c</code>: lower <code>ClipSeconds</code>. <code>No&nbsp;space&nbsp;left&nbsp;on&nbsp;device</code> means the disk is full. Other texts come from libcurl or the camera.</p>
-</details><details>
-<summary><code>Listing the recordings failed: the camera answered HTTP 400</code></summary><p>The camera doesn&#39;t accept the request. That happens when the disk in the setting <code>Disk</code> isn&#39;t there, such as <code>NetworkShare</code> when no network share is set up.</p>
-</details><details>
-<summary><code>Listing the recordings failed: Couldn't connect to server</code> or <code>Timeout was reached</code></summary><p>The app can&#39;t reach <code>127.0.0.12</code>. If the camera uses a proxy (<strong>System -&gt; Network -&gt; Global proxies</strong>), add <code>127.0.0.12</code> to its <strong>No proxy</strong> list.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary><code>No recordings on SD_DISK</code></summary>
+<p>The disk is empty, or the recordings are on another one. Leave <code>diskid</code> out, as in <em>Is there a recording?</em>, and look at the <code>diskid</code> in the answer.</p>
+</details>
+<details>
+<summary><code>No export: no finished recording on SD_DISK</code></summary>
+<p>The newest 20 recordings all still run, or there are none. Stop one, or wait until it&#39;s finished.</p>
+</details>
+<details>
+<summary><code>Could not get a VAPIX account</code></summary>
+<p>The Axis device has no VAPIX service accounts, or only an early version of them: they came with AXIS OS 11.6, and got their final form in 11.9. Update its AXIS OS. The manifest must also list the D-Bus method under <code>resources.dbus.requiredMethods</code>.</p>
+</details>
+<details>
+<summary><code>The camera can't export this recording: ...</code></summary>
+<p>The rest of the line is the camera&#39;s answer, with an error code and a text. The recording may just have been deleted to make space, or it may be damaged.</p>
+</details>
+<details>
+<summary><code>The export failed: ...</code></summary>
+<p>The rest of the line says why. <code>the&nbsp;clip&nbsp;is&nbsp;too&nbsp;big</code> means more than 200 MB, the limit <code>MAX_CLIP_BYTES</code> in <code>main.c</code>: lower <code>ClipSeconds</code>. <code>No&nbsp;space&nbsp;left&nbsp;on&nbsp;device</code> means the disk is full. Other texts come from libcurl or the camera.</p>
+</details>
+<details>
+<summary><code>Listing the recordings failed: the camera answered HTTP 400</code></summary>
+<p>The camera doesn&#39;t accept the request. That happens when the disk in the setting <code>Disk</code> isn&#39;t there, such as <code>NetworkShare</code> when no network share is set up.</p>
+</details>
+<details>
+<summary><code>Listing the recordings failed: Couldn't connect to server</code> or <code>Timeout was reached</code></summary>
+<p>The app can&#39;t reach <code>127.0.0.12</code>. If the camera uses a proxy (<strong>System -&gt; Network -&gt; Global proxies</strong>), add <code>127.0.0.12</code> to its <strong>No proxy</strong> list.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the parts, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/vapix" target="_blank" rel="noopener"><code>vapix</code></a>: a VAPIX service account from D-Bus, and a request with libcurl.</li>

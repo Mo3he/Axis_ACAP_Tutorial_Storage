@@ -152,7 +152,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=sto_tidy&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i sto_tidy</code></pre></div>
-</div></div><p>With the default settings it takes hours to fill a file. Make everything small, so you can watch it: a row every second, a write every 5 seconds, files of 1 kB and 2 kB in total:</p>
+</div></div>
+<p>With the default settings it takes hours to fill a file. Make everything small, so you can watch it: a row every second, a write every 5 seconds, files of 1 kB and 2 kB in total:</p>
 <div class="tabs" data-group="install"><div class="tab-list" role="tablist"><button type="button" role="tab" data-tab="cam-sh" aria-selected="true">cam.sh</button><button type="button" role="tab" data-tab="curl" aria-selected="false">curl</button></div><div class="tab-panel" role="tabpanel" data-tab="cam-sh"><div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cam.sh set sto_tidy SampleEverySeconds 1
 cam.sh set sto_tidy WriteEverySeconds 5
 cam.sh set sto_tidy MaxFileKB 1
@@ -162,7 +163,8 @@ cam.sh set sto_tidy MaxTotalKB 2</code></pre></div>
   --data-urlencode root.sto_tidy.WriteEverySeconds=5 \
   --data-urlencode root.sto_tidy.MaxFileKB=1 \
   --data-urlencode root.sto_tidy.MaxTotalKB=2</code></pre></div>
-</div></div><div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. A new <code>Settings:</code> line in the log shows that the app has it. If none comes, restart the app: it reads all settings when it starts.</p>
+</div></div>
+<div class="callout note"><strong>Note</strong><p>Wait a few seconds after the app starts before you change a setting. In the first second or two the camera can save the new value without telling the app. A new <code>Settings:</code> line in the log shows that the app has it. If none comes, restart the app: it reads all settings when it starts.</p>
 </div>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>This is the log of the app when it starts with these small settings:</p>
@@ -207,7 +209,8 @@ cam.sh set sto_tidy MinFreeMB 100</code></pre></div>
 sleep 10
 curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; --get &quot;http://$CAM/axis-cgi/param.cgi?action=update&quot; \
   --data-urlencode root.sto_tidy.MinFreeMB=100</code></pre></div>
-</div></div><p>On our camera, with a row every second and a write every 2 seconds (<code>MinFreeMB</code> was <code>0</code> before, and is again after):</p>
+</div></div>
+<p>On our camera, with a row every second and a write every 2 seconds (<code>MinFreeMB</code> was <code>0</code> before, and is again after):</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=100000000
 sto_tidy[481838]: Keeping rows in memory: less than MinFreeMB is free
 sto_tidy[481838]: Settings: Disk=SD_DISK SampleEverySeconds=1 WriteEverySeconds=2 MaxFileKB=64 MaxTotalKB=1024 MinFreeMB=0
@@ -290,14 +293,22 @@ if (size &gt;= app-&gt;max_file) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>Keeping rows in memory: ...</code></summary><p>The rest of the line says why. The app looks again at every write, and tries a failed setup again after 30 seconds, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>
-</details><details>
-<summary><code>... older rows were lost: too many waited</code></summary><p>The disk was away for longer than 1000 rows. Make a row less often, or raise <code>MAX_WAITING_ROWS</code> in <code>main.c</code>: a row takes about 26 bytes, plus some for the queue.</p>
-</details><details>
-<summary>The files are gone after a restart</summary><p><code>KeepFiles</code> is <code>no</code>: the app deletes its files each time it stops.</p>
-</details><details>
-<summary><code>MaxFileKB</code> is lower in the log than in the settings</summary><p>It was more than half of <code>MaxTotalKB</code>. Then two files don&#39;t fit, and there would never be an old one to delete, so the app uses half. Make <code>MaxTotalKB</code> at least a few times <code>MaxFileKB</code>.</p>
-</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+<summary><code>Keeping rows in memory: ...</code></summary>
+<p>The rest of the line says why. The app looks again at every write, and tries a failed setup again after 30 seconds, so it goes on by itself. If it says <code>less than MinFreeMB is free</code>, compare <code>MinFreeMB</code> with the disk&#39;s <code>freesize</code>, in kB, in the answer of <code>disks/list.cgi?diskid=all</code>.</p>
+</details>
+<details>
+<summary><code>... older rows were lost: too many waited</code></summary>
+<p>The disk was away for longer than 1000 rows. Make a row less often, or raise <code>MAX_WAITING_ROWS</code> in <code>main.c</code>: a row takes about 26 bytes, plus some for the queue.</p>
+</details>
+<details>
+<summary>The files are gone after a restart</summary>
+<p><code>KeepFiles</code> is <code>no</code>: the app deletes its files each time it stops.</p>
+</details>
+<details>
+<summary><code>MaxFileKB</code> is lower in the log than in the settings</summary>
+<p>It was more than half of <code>MaxTotalKB</code>. Then two files don&#39;t fit, and there would never be an old one to delete, so the app uses half. Make <code>MaxTotalKB</code> at least a few times <code>MaxFileKB</code>.</p>
+</details>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>The disk also holds something you didn&#39;t write: the camera&#39;s recordings. <a href="../03-recordings/">Lesson 3</a> finds them, and saves a clip.</p>
 
       <nav class="pager" aria-label="Lesson navigation">
